@@ -4,13 +4,29 @@ import { db } from "@/lib/db";
 import { isCurrentUserAdmin } from "@/lib/authz";
 import { NextResponse } from "next/server";
 
+/**
+ * Characters that start a formula in Excel or Sheets, full-width forms
+ * included, checked after any leading whitespace.
+ */
+const FORMULA_TRIGGER_PATTERN =
+  /^(?:[\t\r]|\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+
+/**
+ * Turns one value into an RFC 4180 CSV cell for the MPCA export.
+ * Text is always quoted, so a locale that splits on ';' or tabs cannot
+ * break it into extra cells, and text that could run as a formula gets
+ * a leading quote (OWASP CSV injection guidance). Numbers stay bare.
+ *
+ * @param value - Raw cell value; null and undefined become empty
+ * @returns Cell text ready to join with commas
+ */
 function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const str = String(value);
-  if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
+  if (typeof value !== "string") return String(value);
+  const safeText = FORMULA_TRIGGER_PATTERN.test(value)
+    ? `'${value}`
+    : value;
+  return `"${safeText.replace(/"/g, '""')}"`;
 }
 
 export async function GET(req: Request) {
@@ -92,7 +108,10 @@ export async function GET(req: Request) {
       ].join(",");
     });
 
-    const csv = header + rows.join("\r\n");
+    // BOM lets Excel read UTF-8 names correctly; RFC 4180 ends each
+    // record, including the last, with CRLF
+    const csvBody = rows.map((row) => `${row}\r\n`).join("");
+    const csv = `\uFEFF${header}${csvBody}`;
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     return new NextResponse(csv, {
