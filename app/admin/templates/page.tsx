@@ -47,7 +47,7 @@ function getTemplateIcon(category: string, name: string) {
   return { icon: Sparkles, color: "text-slate-600 bg-slate-50 ring-slate-100", badge: "bg-slate-100 text-slate-700 ring-slate-200" };
 }
 
-export default function TemplatesPage() {
+export function TemplatesPage() {
   const [templates, setTemplates] = useState<AdminTemplateItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);

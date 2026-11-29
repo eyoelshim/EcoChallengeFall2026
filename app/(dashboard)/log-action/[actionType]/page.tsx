@@ -104,7 +104,7 @@ function CategoryIcon({
  *
  * @returns React JSX element representing the action detail view.
  */
-export default function ActionDetailPage(): React.JSX.Element {
+export function ActionDetailPage(): React.JSX.Element {
   const routeParams = useParams();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);

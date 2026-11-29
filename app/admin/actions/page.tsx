@@ -64,7 +64,7 @@ const CATEGORY_FILTER_OPTIONS = [
 
 type SortOption = "points-desc" | "points-asc" | "title-asc" | "newest";
 
-export default function ActionCatalogPage() {
+export function ActionCatalogPage() {
   const [actions, setActions] = useState<GlobalActionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);

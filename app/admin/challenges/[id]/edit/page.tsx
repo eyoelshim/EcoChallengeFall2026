@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { getAdminChallengeForEdit, getDepartmentOptions } from "@/app/actions/admin-challenges";
-import EditChallengeForm from "./EditChallengeForm";
+import { EditChallengeForm } from "./EditChallengeForm";
 
 export const dynamic = "force-dynamic";
 

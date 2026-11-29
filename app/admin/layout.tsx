@@ -1,7 +1,7 @@
 import React from "react";
 import { ShieldAlert, ShieldCheck } from "lucide-react";
-import AdminSidebar from "@/components/layout/AdminSidebar";
-import AdminTopBar from "@/components/layout/AdminTopBar";
+import { AdminSidebar } from "@/components/layout/AdminSidebar";
+import { AdminTopBar } from "@/components/layout/AdminTopBar";
 import { isCurrentUserSuperAdmin, requireAdmin } from "@/lib/authz";
 
 export const metadata = {

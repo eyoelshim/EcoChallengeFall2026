@@ -42,7 +42,7 @@ type AdminUserDetail = NonNullable<Awaited<ReturnType<typeof getAdminUserDetail>
 // SuperAdmins can set any role and permanently delete; regular admins can only promote
 // General Users to Admin (the server actions enforce the same rules). Deactivation is
 // per challenge and lives on the challenge's Participant Roster.
-export default function UserDetail({ user, isSuperAdmin }: { user: AdminUserDetail; isSuperAdmin: boolean }) {
+export function UserDetail({ user, isSuperAdmin }: { user: AdminUserDetail; isSuperAdmin: boolean }) {
   const router = useRouter();
   const [expandedParticipation, setExpandedParticipation] = useState(false);
   const [error, setError] = useState<string | null>(null);

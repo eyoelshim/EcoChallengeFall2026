@@ -48,7 +48,7 @@ interface TemplateFormProps {
   isEdit?: boolean;
 }
 
-export default function TemplateForm({ initialData, isEdit = false }: TemplateFormProps) {
+export function TemplateForm({ initialData, isEdit = false }: TemplateFormProps) {
   const router = useRouter();
 
   // Master catalog actions

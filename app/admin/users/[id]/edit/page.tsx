@@ -15,7 +15,7 @@ import {
   updateMockUser,
 } from "../../mock-data";
 
-export default function EditUserPage({
+export function EditUserPage({
   params,
 }: {
   params: Promise<{ id: string }>;

@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FeatureCard } from "@/components/FeatureCard";
 
-export default async function Home() {
+export async function Home() {
   const { userId } = await auth();
   if (userId) redirect("/dashboard");
 

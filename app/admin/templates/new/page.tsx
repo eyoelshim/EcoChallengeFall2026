@@ -1,6 +1,6 @@
 import React from "react";
-import TemplateForm from "../TemplateForm";
+import { TemplateForm } from "../TemplateForm";
 
-export default function NewTemplatePage() {
+export function NewTemplatePage() {
   return <TemplateForm isEdit={false} />;
 }

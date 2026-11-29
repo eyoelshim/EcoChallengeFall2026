@@ -4,7 +4,7 @@ export const metadata = {
   title: "Access Denied | GreenStep",
 };
 
-export default function AdminUnauthorizedPage() {
+export function AdminUnauthorizedPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f5f5f3] px-6 py-10">
       <div className="w-full max-w-[560px] rounded-[32px] border border-[#ececea] bg-white p-8 text-center shadow-sm">

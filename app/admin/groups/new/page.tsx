@@ -8,7 +8,7 @@ import { createDepartment, type DepartmentListItem } from "@/app/actions/admin-g
 const inputClass =
   "w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-colors";
 
-export default function CreateGroupPage() {
+export function CreateGroupPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [createdDepartment, setCreatedDepartment] = useState<DepartmentListItem | { id: string; name: string; description: string | null } | null>(null);

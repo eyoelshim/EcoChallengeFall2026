@@ -111,7 +111,7 @@ function getCategoryBadge(categoryKey: string): CategoryBadgeConfig {
  * @param props - Page route params containing challenge ID promise
  * @returns React JSX element rendering action inventory and modal controllers
  */
-export default function ChallengeActionsPage({
+export function ChallengeActionsPage({
   params,
 }: {
   readonly params: Promise<{ id: string }>;

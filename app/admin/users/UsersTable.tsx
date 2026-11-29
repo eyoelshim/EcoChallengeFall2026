@@ -27,7 +27,7 @@ type Filters = {
   search?: string;
 };
 
-export default function UsersTable({ data, filters }: { data: AdminUsersData; filters: Filters }) {
+export function UsersTable({ data, filters }: { data: AdminUsersData; filters: Filters }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();

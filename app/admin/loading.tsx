@@ -1,5 +1,5 @@
 // Shown instantly while a console page's server data loads, so navigation feels responsive
-export default function AdminLoading() {
+export function AdminLoading() {
   return (
     <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading">
       <div className="h-8 w-64 rounded-lg bg-slate-200" />

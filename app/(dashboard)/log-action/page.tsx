@@ -144,7 +144,7 @@ function getCategoryIcon(
  *
  * @returns Rendered React JSX element.
  */
-export default function LogActionPage(): React.JSX.Element {
+export function LogActionPage(): React.JSX.Element {
   const router = useRouter();
 
   const [activeChallengeId, setActiveChallengeId] =

@@ -30,7 +30,7 @@ const navItems: NavItem[] = [
   { label: "Reports", href: "/admin/reports", icon: BarChart3 },
 ];
 
-export default function AdminSidebar() {
+export function AdminSidebar() {
   const pathname = usePathname();
 
   return (

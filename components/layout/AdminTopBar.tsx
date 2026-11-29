@@ -3,7 +3,7 @@
 import React from "react";
 import { UserButton, useUser } from "@clerk/nextjs";
 
-export default function AdminTopBar({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+export function AdminTopBar({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const { user } = useUser();
 
   return (

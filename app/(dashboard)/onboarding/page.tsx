@@ -91,7 +91,7 @@ const TOTAL_STEPS = 7;
 
 // ── Component ───────────────────────────────────────────────────────────────
 
-export default function OnboardingPage() {
+export function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(0); // 0=welcome, 1-5=categories, 6=summary
   const [name, setName] = useState("");

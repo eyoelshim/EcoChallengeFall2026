@@ -1,6 +1,6 @@
 import React from "react";
 import { getAdminDashboardTelemetry } from "@/app/actions/admin-dashboard";
-import DashboardView from "./DashboardView";
+import { DashboardView } from "./DashboardView";
 
 export const dynamic = "force-dynamic";
 

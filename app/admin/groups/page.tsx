@@ -11,7 +11,7 @@ import {
   type TeamRequestItem,
 } from "@/app/actions/admin-groups";
 
-export default function GroupsPage() {
+export function GroupsPage() {
   const [departments, setDepartments] = useState<DepartmentListItem[]>([]);
   const [requests, setRequests] = useState<TeamRequestItem[]>([]);
   const [mounted, setMounted] = useState(false);

@@ -189,7 +189,7 @@ const BADGES: {
   },
 ];
 
-export default function DashboardClient({
+export function DashboardClient({
   firstName,
   teamMemberships,
   initialStreak,

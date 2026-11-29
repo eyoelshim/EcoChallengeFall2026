@@ -1,6 +1,6 @@
 "use client";
 
-export default function Error({
+export function Error({
   error,
   reset,
 }: {

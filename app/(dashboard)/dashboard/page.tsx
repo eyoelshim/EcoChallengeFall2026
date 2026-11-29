@@ -12,7 +12,7 @@ import { UserStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { GLOBAL_CHALLENGE_ID } from "@/lib/constants";
 import { ensureGlobalChallengeExists } from "@/lib/global-challenge";
-import DashboardClient from "./DashboardClient";
+import { DashboardClient } from "./DashboardClient";
 
 /**
  * Server Component rendering the participant dashboard.

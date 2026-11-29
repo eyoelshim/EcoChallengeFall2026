@@ -32,7 +32,7 @@ const CATEGORY_OPTIONS = [
   { value: "FOOD", label: "Food" },
 ];
 
-export default function ReportsPage() {
+export function ReportsPage() {
   const [, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
   const [challenges, setChallenges] = useState<{ id: string; name: string }[]>([]);

@@ -58,7 +58,7 @@ function fromTemplate(preset: AdminTemplateItem) {
   };
 }
 
-export default function NewChallengePage() {
+export function NewChallengePage() {
   const [options, setOptions] = useState<FormOptions>({ departments: [], challenges: [] });
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [selectedCloneId, setSelectedCloneId] = useState<string>("");

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
-import UsersTable from "./UsersTable";
+import { UsersTable } from "./UsersTable";
 import { getAdminUsers } from "@/app/actions/admin-users";
 import { CopyJoinLinkButton } from "@/components/admin/CopyJoinLinkButton";
 
