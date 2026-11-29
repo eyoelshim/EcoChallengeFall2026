@@ -1,0 +1,18 @@
+flowchart TD
+    Users["Users: Participants, Admins, SuperAdmins [Person]"]
+
+    subgraph SystemBoundary ["GreenStep Eco Challenge Web App (System Boundary)"]
+        ClientApp["Single-Page Application / Client UI [Container: React 19 / Client Components]<br/>Runs in browser; provides gamified dashboard, action logging modals, and Recharts analytics"]
+        ServerApp["Web Application & Serverless Backend [Container: Next.js 15 App Router on Vercel]<br/>Executes Server Components, Server Actions, Edge Middleware, and REST Route Handlers"]
+    end
+
+    ClerkAuth["Clerk Auth [External Container: SaaS Authentication Service]<br/>Provides user authentication, OAuth flows, session token management, and role metadata"]
+    NeonDB["Neon PostgreSQL Database [External Container: Serverless PostgreSQL]<br/>Stores relational application data: Users, Departments, Challenges, Actions, Teams, Audit Logs"]
+
+    Users -->|"Visits web application and interacts with UI<br/>[HTTPS]"| ClientApp
+    ClientApp -->|"Initiates sign-in and obtains session token<br/>[HTTPS / JSON]"| ClerkAuth
+    ClientApp -->|"Executes mutations via Server Actions & fetches data via REST API<br/>[HTTPS / JSON]"| ServerApp
+    ServerApp -->|"Delivers rendered HTML and React Server Component payloads<br/>[HTTPS]"| ClientApp
+
+    ServerApp -->|"Validates session claims & retrieves user metadata via @clerk/nextjs<br/>[HTTPS / REST]"| ClerkAuth
+    ServerApp -->|"Executes type-safe SQL queries and transactions via Prisma ORM v6<br/>[PostgreSQL Wire Protocol / TLS]"| NeonDB

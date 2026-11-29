@@ -1,0 +1,18 @@
+flowchart TD
+    Participant["Participant [Person]<br/>Minnesota city employee participating in sustainability challenges"]
+    MuniAdmin["Municipality Admin [Person]<br/>Local sustainability coordinator administering city department challenges"]
+    MPCASuperAdmin["MPCA SuperAdmin [Person]<br/>MPCA program director with statewide governance and compliance authority"]
+
+    subgraph ScopeBoundary ["System Context Scope"]
+        EcoApp["GreenStep Eco Challenge Web App [Software System]<br/>Enables employees to log environmental actions, earn points, track streaks, and view leaderboards, while empowering administrators to govern challenges."]
+    end
+
+    ClerkAuth["Clerk Auth [External SaaS System]<br/>Handles user authentication, identity verification, and role-based access control tokens."]
+    NeonDB["Neon PostgreSQL Database [External Cloud Database]<br/>Persists relational data including users, departments, challenges, action catalogs, and audit logs."]
+
+    Participant -->|"Logs actions, views personal streak, joins teams<br/>[HTTPS]"| EcoApp
+    MuniAdmin -->|"Manages local participants, approves teams, inspects stats<br/>[HTTPS]"| EcoApp
+    MPCASuperAdmin -->|"Authorizes admins, creates templates, generates compliance CSVs<br/>[HTTPS]"| EcoApp
+
+    EcoApp -->|"Validates credentials, verifies JWTs, fetches user profile<br/>[HTTPS / REST]"| ClerkAuth
+    EcoApp -->|"Reads and writes transactional data using Prisma ORM<br/>[SQL / TLS]"| NeonDB
