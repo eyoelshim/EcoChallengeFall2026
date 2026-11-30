@@ -26,8 +26,13 @@ export function isEnvSuperAdminEmail(email: string | null | undefined) {
   return !!email && getEnvSuperAdminEmails().includes(email.toLowerCase());
 }
 
+// Only verified addresses count: Clerk lists unverified ones too, and anyone can add an
+// unverified address to their own profile, so matching those against SUPERADMIN_EMAILS
+// would let a user claim SuperAdmin with an email they don't own.
 function userEmails(user: User) {
-  return user.emailAddresses.map((e) => e.emailAddress);
+  return user.emailAddresses
+    .filter((e) => e.verification?.status === "verified")
+    .map((e) => e.emailAddress);
 }
 
 /**

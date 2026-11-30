@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   Plus,
   Search,
@@ -94,6 +95,7 @@ export default function ActionCatalogPage() {
       const data = await getGlobalActions();
       setActions(data);
     } catch (err) {
+      unstable_rethrow(err);
       console.error("Failed to load global action catalog:", err);
     } finally {
       setIsLoading(false);
@@ -160,6 +162,7 @@ export default function ActionCatalogPage() {
       setIsCreateOpen(false);
       showToast(`Added "${created.title}" to Global Action Catalog.`);
     } catch (err) {
+      unstable_rethrow(err);
       setFormError(err instanceof Error ? err.message : "Failed to create action.");
     } finally {
       setIsSubmitting(false);
@@ -196,6 +199,7 @@ export default function ActionCatalogPage() {
       setEditingAction(null);
       showToast(`Updated "${formTitle}".`);
     } catch (err) {
+      unstable_rethrow(err);
       setFormError(err instanceof Error ? err.message : "Failed to update action.");
     } finally {
       setIsSubmitting(false);
@@ -215,6 +219,7 @@ export default function ActionCatalogPage() {
         alert(res.error || "Failed to delete action.");
       }
     } catch (err) {
+      unstable_rethrow(err);
       console.error(err);
     } finally {
       setIsSubmitting(false);

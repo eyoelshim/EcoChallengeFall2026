@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   Download,
   Filter,
@@ -52,7 +53,10 @@ export default function ReportsPage() {
     setMounted(true);
     getReportChallenges()
       .then((data) => setChallenges(data))
-      .catch((err) => console.error("Failed to load report challenges:", err));
+      .catch((err) => {
+        unstable_rethrow(err);
+        console.error("Failed to load report challenges:", err);
+      });
   }, []);
 
   useEffect(() => {
@@ -66,6 +70,7 @@ export default function ReportsPage() {
         });
         setTelemetryData(data);
       } catch (err) {
+        unstable_rethrow(err);
         console.error("Failed to fetch live reports data:", err);
       }
     });
