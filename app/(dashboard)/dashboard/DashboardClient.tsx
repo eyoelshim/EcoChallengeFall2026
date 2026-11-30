@@ -239,30 +239,18 @@ export default function DashboardClient({
   const [tab, setTab] = useState<Tab>("home");
   const [streak, setStreak] = useState(initialStreak);
 
-  // Category filtering for activity views
-  type CategoryType =
-    "ALL" | "TRANSPORT" | "WATER" | "ENERGY" | "RECYCLING" | "FOOD";
-
-  // Derive active category from challenge selection
-  const activeCategory: CategoryType = activeChallengeId.startsWith("CATEGORY_")
-    ? (activeChallengeId.replace("CATEGORY_", "") as CategoryType)
-    : "ALL";
-  const isCategoryView = activeCategory !== "ALL";
-
   // Global lifetime stats (not challenge-scoped) — for badges & level
   const [globalPoints, setGlobalPoints] = useState(0);
   const [globalActionCount, setGlobalActionCount] = useState(0);
 
-  // Whether the user is viewing the global (non-challenge) experience or a category filter
+  // Whether the user is viewing the global (non-challenge) experience
   const isGlobalView = activeChallengeId === GLOBAL_CHALLENGE_ID;
 
   // Derive current team from active challenge — single source of truth
   const currentTeamId = isGlobalView
     ? null
-    : isCategoryView
-      ? (localMemberships[0]?.teamId ?? null)
-      : (localMemberships.find((m) => m.challengeId === activeChallengeId)
-          ?.teamId ?? null);
+    : (localMemberships.find((m) => m.challengeId === activeChallengeId)
+        ?.teamId ?? null);
 
   // Leaderboard view toggle (global = individual only)
   type LeaderboardView = "team" | "individual";
@@ -313,10 +301,9 @@ export default function DashboardClient({
         setActiveChallengeId(GLOBAL_CHALLENGE_ID);
         localStorage.setItem("activeChallengeId", GLOBAL_CHALLENGE_ID);
       }
+      setChallengesLoaded(true);
     } catch (e) {
       console.error(e);
-    } finally {
-      setChallengesLoaded(true);
     }
   }
 
@@ -432,11 +419,8 @@ export default function DashboardClient({
     cId = activeChallengeId,
   ): Promise<LeaderboardTeam[]> {
     const params = new URLSearchParams();
-    if (cId && cId !== GLOBAL_CHALLENGE_ID && !cId.startsWith("CATEGORY_")) {
+    if (cId && cId !== GLOBAL_CHALLENGE_ID) {
       params.set("challengeId", cId);
-    }
-    if (activeCategory !== "ALL") {
-      params.set("category", activeCategory);
     }
     const query = params.toString();
     const url = `/api/leaderboard${query ? `?${query}` : ""}`;
@@ -451,20 +435,10 @@ export default function DashboardClient({
    * Fetches user's personal activity feed scoped to the challenge.
    */
   const fetchMyActivity = useCallback(
-    async (
-      cId: string | undefined = activeChallengeId,
-      category: CategoryType = activeCategory,
-    ): Promise<ActionItem[]> => {
+    async (cId: string | undefined = activeChallengeId): Promise<ActionItem[]> => {
       const params = new URLSearchParams();
-      if (
-        cId &&
-        cId !== GLOBAL_CHALLENGE_ID &&
-        !cId.startsWith("CATEGORY_")
-      ) {
+      if (cId && cId !== GLOBAL_CHALLENGE_ID) {
         params.set("challengeId", cId);
-      }
-      if (category !== "ALL") {
-        params.set("category", category);
       }
       const query = params.toString();
       const res = await fetch(`/api/actions${query ? `?${query}` : ""}`);
@@ -476,7 +450,7 @@ export default function DashboardClient({
       }
       return [];
     },
-    [activeCategory, activeChallengeId],
+    [activeChallengeId],
   );
 
   /**
@@ -485,20 +459,12 @@ export default function DashboardClient({
   const fetchGlobalFeed = useCallback(
     async (
       cId: string | undefined = activeChallengeId,
-      category: CategoryType = activeCategory,
     ): Promise<GlobalActionItem[]> => {
       const params = new URLSearchParams();
       params.set("filter", "global");
       params.set("limit", "20");
-      if (
-        cId &&
-        cId !== GLOBAL_CHALLENGE_ID &&
-        !cId.startsWith("CATEGORY_")
-      ) {
+      if (cId && cId !== GLOBAL_CHALLENGE_ID) {
         params.set("challengeId", cId);
-      }
-      if (category !== "ALL") {
-        params.set("category", category);
       }
       const res = await fetch(`/api/actions?${params.toString()}`);
       const data = await res.json();
@@ -508,7 +474,7 @@ export default function DashboardClient({
       }
       return [];
     },
-    [activeCategory, activeChallengeId],
+    [activeChallengeId],
   );
 
   /**
@@ -519,11 +485,8 @@ export default function DashboardClient({
   ): Promise<IndividualRankItem[]> {
     const params = new URLSearchParams();
     params.set("type", "champs");
-    if (cId && cId !== GLOBAL_CHALLENGE_ID && !cId.startsWith("CATEGORY_")) {
+    if (cId && cId !== GLOBAL_CHALLENGE_ID) {
       params.set("challengeId", cId);
-    }
-    if (activeCategory !== "ALL") {
-      params.set("category", activeCategory);
     }
     const res = await fetch(`/api/leaderboard?${params.toString()}`);
     const data = await res.json();
@@ -541,11 +504,8 @@ export default function DashboardClient({
   ): Promise<StatPoint[]> {
     const params = new URLSearchParams();
     params.set("range", range);
-    if (cId && cId !== GLOBAL_CHALLENGE_ID && !cId.startsWith("CATEGORY_")) {
+    if (cId && cId !== GLOBAL_CHALLENGE_ID) {
       params.set("challengeId", cId);
-    }
-    if (activeCategory !== "ALL") {
-      params.set("category", activeCategory);
     }
     const res = await fetch(`/api/stats?${params.toString()}`);
     const data = await res.json();
@@ -561,11 +521,8 @@ export default function DashboardClient({
     cId = activeChallengeId,
   ): Promise<void> {
     const params = new URLSearchParams();
-    if (cId && cId !== GLOBAL_CHALLENGE_ID && !cId.startsWith("CATEGORY_")) {
+    if (cId && cId !== GLOBAL_CHALLENGE_ID) {
       params.set("challengeId", cId);
-    }
-    if (activeCategory !== "ALL") {
-      params.set("category", activeCategory);
     }
     const query = params.toString();
     const res = await fetch(`/api/me${query ? `?${query}` : ""}`);
@@ -684,25 +641,23 @@ export default function DashboardClient({
   useEffect(() => {
     // Load data scoped to the active challenge
     const cId = activeChallengeId;
-    const categoryView = cId.startsWith("CATEGORY_");
-    const effectiveChallengeId = categoryView ? undefined : cId;
     const global = cId === GLOBAL_CHALLENGE_ID;
 
     const currentFetchId = ++challengeFetchIdRef.current;
     setIsChallengeDataLoading(true);
 
     const promises: Promise<unknown>[] = [
-      loadLeaderboard(effectiveChallengeId),
-      fetchIndividualLeaderboard(effectiveChallengeId),
-      fetchMyActivity(effectiveChallengeId),
-      fetchGlobalFeed(effectiveChallengeId),
-      fetchStats("week", effectiveChallengeId),
-      fetchUserMeta(effectiveChallengeId),
+      loadLeaderboard(cId),
+      fetchIndividualLeaderboard(cId),
+      fetchMyActivity(cId),
+      fetchGlobalFeed(cId),
+      fetchStats("week", cId),
+      fetchUserMeta(cId),
     ];
 
-    if (!global && !categoryView && effectiveChallengeId) {
-      promises.push(loadTeams(effectiveChallengeId));
-      promises.push(loadTeamRequests(effectiveChallengeId));
+    if (!global && cId) {
+      promises.push(loadTeams(cId));
+      promises.push(loadTeamRequests(cId));
     }
 
     if (global) setLeaderboardView("individual");
@@ -715,14 +670,14 @@ export default function DashboardClient({
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        fetchMyActivity(effectiveChallengeId);
-        fetchGlobalFeed(effectiveChallengeId);
-        loadLeaderboard(effectiveChallengeId);
-        if (!global && !categoryView && effectiveChallengeId) {
-          loadTeamRequests(effectiveChallengeId);
+        fetchMyActivity(cId);
+        fetchGlobalFeed(cId);
+        loadLeaderboard(cId);
+        if (!global && cId) {
+          loadTeamRequests(cId);
         }
-        fetchIndividualLeaderboard(effectiveChallengeId);
-        fetchUserMeta(effectiveChallengeId);
+        fetchIndividualLeaderboard(cId);
+        fetchUserMeta(cId);
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -731,7 +686,7 @@ export default function DashboardClient({
   }, [activeChallengeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Challenge-scoped stats (for stat cards)
-  const scopedUserActions = isCategoryView ? myActivity : actions;
+  const scopedUserActions = actions;
   const challengePoints = scopedUserActions.reduce(
     (sum, a) => sum + (a.points ?? 0),
     0,
@@ -1114,17 +1069,13 @@ export default function DashboardClient({
                 </p>
                 <h3 className="mt-1 text-[22px] font-extrabold text-[#111827]">
                   {activityModal === "my-activity"
-                    ? activeCategory === "ALL"
-                      ? "My Activity"
-                      : `My ${activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()} Activity`
-                    : activeCategory === "ALL"
-                      ? "Community Feed"
-                      : `${activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()} Community Feed`}
+                    ? "My Activity"
+                    : "Community Feed"}
                 </h3>
                 <p className="mt-1 text-[13px] font-medium text-[#6b7280]">
                   {activityModal === "my-activity"
-                    ? `${myActivity.length} logged action${myActivity.length === 1 ? "" : "s"}${activeCategory !== "ALL" ? ` in ${activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}` : ""}`
-                    : `${globalFeed.length} community action${globalFeed.length === 1 ? "" : "s"}${activeCategory !== "ALL" ? ` in ${activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase()}` : ""}`}
+                    ? `${myActivity.length} logged action${myActivity.length === 1 ? "" : "s"}`
+                    : `${globalFeed.length} community action${globalFeed.length === 1 ? "" : "s"}`}
                 </p>
               </div>
               <button
@@ -1338,40 +1289,25 @@ export default function DashboardClient({
               <div className="mt-0">
                 {(() => {
                   const badgeCtx: BadgeCtx = {
-                    actionCount:
-                      activeCategory === "ALL"
-                        ? globalActionCount
-                        : myActivity.length,
-                    pts:
-                      activeCategory === "ALL"
-                        ? globalPoints
-                        : myActivity.reduce((sum, a) => sum + a.points, 0),
+                    actionCount: globalActionCount,
+                    pts: globalPoints,
                     streak,
                     hasTeam: !!currentTeamId,
-                    transportCount:
-                      activeCategory === "ALL" || activeCategory === "TRANSPORT"
-                        ? myActivity.filter((a) => a.category === "TRANSPORT")
-                            .length
-                        : 0,
-                    energyCount:
-                      activeCategory === "ALL" || activeCategory === "ENERGY"
-                        ? myActivity.filter((a) => a.category === "ENERGY")
-                            .length
-                        : 0,
-                    recyclingCount:
-                      activeCategory === "ALL" || activeCategory === "RECYCLING"
-                        ? myActivity.filter((a) => a.category === "RECYCLING")
-                            .length
-                        : 0,
-                    foodCount:
-                      activeCategory === "ALL" || activeCategory === "FOOD"
-                        ? myActivity.filter((a) => a.category === "FOOD").length
-                        : 0,
-                    waterCount:
-                      activeCategory === "ALL" || activeCategory === "WATER"
-                        ? myActivity.filter((a) => a.category === "WATER")
-                            .length
-                        : 0,
+                    transportCount: myActivity.filter(
+                      (a) => a.category === "TRANSPORT",
+                    ).length,
+                    energyCount: myActivity.filter(
+                      (a) => a.category === "ENERGY",
+                    ).length,
+                    recyclingCount: myActivity.filter(
+                      (a) => a.category === "RECYCLING",
+                    ).length,
+                    foodCount: myActivity.filter(
+                      (a) => a.category === "FOOD",
+                    ).length,
+                    waterCount: myActivity.filter(
+                      (a) => a.category === "WATER",
+                    ).length,
                     inTop10: individualLeaderboard
                       .slice(0, 10)
                       .some((p) =>
@@ -1380,53 +1316,9 @@ export default function DashboardClient({
                           .startsWith(firstName.toLowerCase()),
                       ),
                   };
-                  // Filter badges based on category
-                  const commonCategoryBadgeIds = [
-                    "first_steps",
-                    "action_hero",
-                    "go_getter",
-                    "overachiever",
-                    "century_club",
-                    "quarter_grand",
-                    "eco_champion",
-                    "legend",
-                    "rising_star",
-                    "on_fire",
-                    "week_warrior",
-                    "fortnight",
-                    "team_player",
-                  ] as const;
 
-                  const categorySpecificBadgeIds: Record<
-                    Exclude<CategoryType, "ALL">,
-                    string[]
-                  > = {
-                    TRANSPORT: ["transport_hero"],
-                    WATER: ["water_guardian"],
-                    ENERGY: ["energy_saver"],
-                    RECYCLING: ["zero_waste"],
-                    FOOD: ["plant_based_pro"],
-                  };
-
-                  const allowedBadgeIds =
-                    activeCategory === "ALL"
-                      ? null
-                      : new Set<string>([
-                          ...commonCategoryBadgeIds,
-                          ...categorySpecificBadgeIds[activeCategory],
-                        ]);
-
-                  const categoryBadges =
-                    activeCategory === "ALL"
-                      ? BADGES
-                      : BADGES.filter((b) => allowedBadgeIds?.has(b.id));
-
-                  const earned = categoryBadges.filter((b) =>
-                    b.earned(badgeCtx),
-                  );
-                  const unearned = categoryBadges.filter(
-                    (b) => !b.earned(badgeCtx),
-                  );
+                  const earned = BADGES.filter((b) => b.earned(badgeCtx));
+                  const unearned = BADGES.filter((b) => !b.earned(badgeCtx));
                   return (
                     <>
                       <div className="mb-3 xl:px-2">
@@ -1434,7 +1326,7 @@ export default function DashboardClient({
                           My Badges
                         </h3>
                       </div>
-                      {categoryBadges.length === 0 ? (
+                      {BADGES.length === 0 ? (
                         <div className="flex flex-col items-center justify-center rounded-[24px] bg-gray-50 border border-dashed border-gray-200 py-8 px-4 text-center">
                           <Leaf className="h-8 w-8 text-gray-300 mb-2" />
                           <p className="text-[13px] font-medium text-[#9ca3af]">
