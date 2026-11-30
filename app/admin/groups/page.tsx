@@ -40,10 +40,14 @@ export default function GroupsPage() {
     setProcessId(id);
     setErrorMessage(null);
     try {
-      await reviewTeamRequest({
+      const result = await reviewTeamRequest({
         requestId: id,
         action: actionType,
       });
+      if (result.error) {
+        setErrorMessage(result.error);
+        return;
+      }
       // Remove from pending list immediately
       setRequests((prev) => prev.filter((r) => r.id !== id));
       // Refresh departments list in case member counts changed

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { requireAdmin, requireSuperAdmin } from "@/lib/authz";
+import { reviewTeamRequest as reviewTeamRequestRecord } from "@/lib/team-requests";
 
 export interface DepartmentListItem {
   id: string;
@@ -72,7 +73,6 @@ type CreateDepartmentInput = {
 type ReviewTeamRequestInput = {
   requestId: string;
   action: "APPROVE" | "REJECT";
-  reviewerId?: string;
 };
 
 /**
@@ -235,129 +235,25 @@ export async function getPendingTeamRequests(): Promise<TeamRequestItem[]> {
 export const getPendingTeamRequest = getPendingTeamRequests;
 
 /**
- * Review a team creation request (APPROVE or REJECT).
- * Securely determines reviewer via Clerk auth session if not supplied.
- * Creates Team and TeamMember records atomically on approval.
+ * Approve or reject a pending team request from the admin console.
+ *
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ *
+ * Intent: The reviewer always comes from the signed-in session, never from the client, and
+ * the shared lib/team-requests logic (also used by the PATCH API) writes the audit log.
  */
 export async function reviewTeamRequest({
   requestId,
   action,
-  reviewerId,
-}: ReviewTeamRequestInput) {
-  await requireAdmin();
-
-  let actorId = reviewerId;
-  if (!actorId) {
-    const { userId: clerkUserId } = await auth();
-    if (!clerkUserId) throw new Error("Unauthorized");
-    const adminUser = await db.user.findUnique({ where: { clerkId: clerkUserId } });
-    actorId = adminUser?.id;
-  }
-
-  if (!actorId) {
-    throw new Error("Admin reviewer user record not found in database.");
-  }
-
-  return db.$transaction(async (tx) => {
-    const request = await tx.teamRequest.findUnique({
-      where: { id: requestId },
-      include: {
-        requestedBy: true,
-        challenge: { select: { id: true, name: true } },
-      },
+}: ReviewTeamRequestInput): Promise<MutationResult> {
+  const admin = await requireAdmin();
+  return toResult(async () => {
+    await reviewTeamRequestRecord({
+      requestId,
+      reviewerClerkId: admin.id,
+      status: action === "APPROVE" ? "APPROVED" : "REJECTED",
     });
-
-    if (!request) {
-      throw new Error("Team request not found.");
-    }
-
-    if (request.status !== "PENDING") {
-      throw new Error("This request has already been reviewed.");
-    }
-
-    if (action === "REJECT") {
-      const updated = await tx.teamRequest.update({
-        where: { id: requestId },
-        data: {
-          status: "REJECTED",
-          reviewedById: actorId,
-          reviewedAt: new Date(),
-        },
-      });
-
-      await tx.activityLog.create({
-        data: {
-          userId: actorId,
-          action: "Team Request Rejected",
-          details: `Rejected team "${request.name}" for challenge "${request.challenge.name}" requested by ${
-            request.requestedBy.name || request.requestedBy.email
-          }`,
-        },
-      });
-
-      return updated;
-    }
-
-    // Check duplicate team name in the same challenge
-    const duplicateTeam = await tx.team.findFirst({
-      where: { challengeId: request.challengeId, name: request.name },
-      select: { id: true },
-    });
-    if (duplicateTeam) {
-      throw new Error(`A team with name "${request.name}" already exists in this challenge.`);
-    }
-
-    // Create Team
-    const team = await tx.team.create({
-      data: {
-        name: request.name,
-        challengeId: request.challengeId,
-      },
-    });
-
-    // Attach user as TeamMember
-    await tx.teamMember.create({
-      data: {
-        userId: request.requestedById,
-        teamId: team.id,
-      },
-    });
-
-    // Ensure user is enrolled in the challenge
-    await tx.userChallenge.upsert({
-      where: {
-        userId_challengeId: {
-          userId: request.requestedById,
-          challengeId: request.challengeId,
-        },
-      },
-      create: {
-        userId: request.requestedById,
-        challengeId: request.challengeId,
-      },
-      update: {},
-    });
-
-    // Update TeamRequest status to APPROVED
-    const updated = await tx.teamRequest.update({
-      where: { id: requestId },
-      data: {
-        status: "APPROVED",
-        reviewedById: actorId,
-        reviewedAt: new Date(),
-      },
-    });
-
-    // Record activity audit log
-    await tx.activityLog.create({
-      data: {
-        userId: actorId,
-        action: "Team Request Approved",
-        details: `Approved team "${request.name}" for challenge "${request.challenge.name}" (Team ID: ${team.id})`,
-      },
-    });
-
-    return updated;
+    revalidatePath("/admin/groups");
   });
 }
 
