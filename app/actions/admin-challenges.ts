@@ -361,8 +361,9 @@ export async function createAdminChallenge(formData: FormData): Promise<Challeng
         },
       });
 
-      // Cloned actions keep their catalog entry; template actions reuse or add one by title + category
-      const catalogIds = new Set<string>();
+      // Cloned actions keep their catalog entry; template actions reuse or add one by title + category.
+      // Titles/points that differ from the catalog are saved as overrides (keeps a clone's custom values).
+      const links = new Map<string, { titleOverride: string | null; pointsOverride: number | null }>();
       for (const action of data.actions) {
         const existing = action.catalogId
           ? await tx.actionCatalog.findUnique({
@@ -381,13 +382,17 @@ export async function createAdminChallenge(formData: FormData): Promise<Challeng
               points: action.points,
             },
           }));
-        catalogIds.add(catalog.id);
+        links.set(catalog.id, {
+          titleOverride: action.title !== catalog.title ? action.title : null,
+          pointsOverride: action.points !== catalog.points ? action.points : null,
+        });
       }
-      if (catalogIds.size > 0) {
+      if (links.size > 0) {
         await tx.challengeAction.createMany({
-          data: [...catalogIds].map((actionCatalogId) => ({
+          data: [...links].map(([actionCatalogId, overrides]) => ({
             challengeId: created.id,
             actionCatalogId,
+            ...overrides,
           })),
         });
       }

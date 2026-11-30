@@ -31,10 +31,13 @@ type StagedAction = {
   points: number;
 };
 
+// Local YYYY-MM-DD `days` from today. Not toISOString(): UTC is already tomorrow on a US evening.
 function formatDateOffset(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
 }
 
 // Form values and staged actions from a template; shared by the dropdown and the ?template= link from the gallery
@@ -45,7 +48,7 @@ function fromTemplate(preset: AdminTemplateItem) {
       category: preset.category,
       description: preset.description,
       themeColor: preset.themeColor || DEFAULT_THEME_COLOR,
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: formatDateOffset(0),
       endDate: formatDateOffset(preset.days || 7),
     },
     actions: preset.actions.map((act) => ({
@@ -144,7 +147,7 @@ export default function NewChallengePage() {
       departmentId: pastChallenge.departmentId ?? "",
       themeColor: pastChallenge.themeColor || DEFAULT_THEME_COLOR,
       description: pastChallenge.description ?? "",
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: formatDateOffset(0),
       endDate: formatDateOffset(7),
     });
 

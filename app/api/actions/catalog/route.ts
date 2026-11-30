@@ -86,15 +86,16 @@ export async function GET(
         });
 
         if (challengeActions.length > 0) {
+          // Prefer the challenge's title/points overrides; actionType stays the catalog title so lookups still match
           actions = challengeActions.map((challengeAction) => ({
             id: challengeAction.actionCatalog.id,
             catalogId: challengeAction.actionCatalog.id,
             challengeActionId: challengeAction.id,
-            title: challengeAction.actionCatalog.title,
+            title: challengeAction.titleOverride || challengeAction.actionCatalog.title,
             actionType: challengeAction.actionCatalog.title,
             description: challengeAction.actionCatalog.description ?? "",
             category: challengeAction.actionCatalog.category,
-            points: challengeAction.actionCatalog.points,
+            points: challengeAction.pointsOverride ?? challengeAction.actionCatalog.points,
           }));
         }
       }
