@@ -10,7 +10,9 @@ interface EditTemplatePageProps {
   params: Promise<{ id: string }>;
 }
 
-export function EditTemplatePage({ params }: EditTemplatePageProps) {
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function EditTemplatePage({ params }: EditTemplatePageProps) {
   const { id } = use(params);
   const [mounted, setMounted] = useState(false);
   const [template, setTemplate] = useState<AdminTemplateItem | null>(null);

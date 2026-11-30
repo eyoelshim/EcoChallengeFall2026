@@ -111,7 +111,9 @@ function getCategoryBadge(categoryKey: string): CategoryBadgeConfig {
  * @param props - Page route params containing challenge ID promise
  * @returns React JSX element rendering action inventory and modal controllers
  */
-export function ChallengeActionsPage({
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function ChallengeActionsPage({
   params,
 }: {
   readonly params: Promise<{ id: string }>;

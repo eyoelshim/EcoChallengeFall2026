@@ -64,7 +64,9 @@ const CATEGORY_FILTER_OPTIONS = [
 
 type SortOption = "points-desc" | "points-asc" | "title-asc" | "newest";
 
-export function ActionCatalogPage() {
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function ActionCatalogPage() {
   const [actions, setActions] = useState<GlobalActionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);

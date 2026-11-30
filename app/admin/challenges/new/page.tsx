@@ -58,7 +58,9 @@ function fromTemplate(preset: AdminTemplateItem) {
   };
 }
 
-export function NewChallengePage() {
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function NewChallengePage() {
   const [options, setOptions] = useState<FormOptions>({ departments: [], challenges: [] });
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [selectedCloneId, setSelectedCloneId] = useState<string>("");

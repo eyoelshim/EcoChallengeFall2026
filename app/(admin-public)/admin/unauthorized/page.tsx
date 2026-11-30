@@ -4,7 +4,9 @@ export const metadata = {
   title: "Access Denied | GreenStep",
 };
 
-export function AdminUnauthorizedPage() {
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function AdminUnauthorizedPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f5f5f3] px-6 py-10">
       <div className="w-full max-w-[560px] rounded-[32px] border border-[#ececea] bg-white p-8 text-center shadow-sm">

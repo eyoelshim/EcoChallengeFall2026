@@ -1,6 +1,8 @@
 "use client";
 
-export function Error({
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function Error({
   error,
   reset,
 }: {

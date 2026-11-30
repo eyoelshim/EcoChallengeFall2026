@@ -11,7 +11,9 @@ import {
   type TeamRequestItem,
 } from "@/app/actions/admin-groups";
 
-export function GroupsPage() {
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
+export default function GroupsPage() {
   const [departments, setDepartments] = useState<DepartmentListItem[]>([]);
   const [requests, setRequests] = useState<TeamRequestItem[]>([]);
   const [mounted, setMounted] = useState(false);
