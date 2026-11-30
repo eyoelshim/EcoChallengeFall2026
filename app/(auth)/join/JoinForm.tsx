@@ -8,16 +8,30 @@ import { requestJoinInvitation, type JoinRequestResult } from "@/app/actions/joi
 const fieldClass =
   "w-full h-12 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] px-4 text-[14px] text-[#111827] outline-none focus:border-[#0b5d1e]";
 
-export function JoinForm({ departments }: { departments: { id: string; name: string }[] }) {
+type JoinFormProps = {
+  departments: { id: string; name: string }[];
+  defaultDepartmentId: string;
+  // Set when the visitor came from a valid challenge invite link
+  challenge: { code: string; name: string } | null;
+};
+
+export function JoinForm({ departments, defaultDepartmentId, challenge }: JoinFormProps) {
   const [email, setEmail] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
+  const [departmentId, setDepartmentId] = useState(defaultDepartmentId);
   const [result, setResult] = useState<JoinRequestResult | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  // Existing members sign in and land on the dashboard's Join Challenge with the code filled in
+  const signInHref = challenge
+    ? `/sign-in?redirect_url=${encodeURIComponent(`/dashboard?code=${challenge.code}`)}`
+    : "/sign-in";
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setResult(null);
-    startTransition(async () => setResult(await requestJoinInvitation({ email, departmentId })));
+    startTransition(async () =>
+      setResult(await requestJoinInvitation({ email, departmentId, challengeCode: challenge?.code }))
+    );
   };
 
   if (result?.status === "invited") {
@@ -27,6 +41,7 @@ export function JoinForm({ departments }: { departments: { id: string; name: str
         <p className="mt-3 text-[15px] font-semibold text-[#111827]">Check your inbox</p>
         <p className="mt-1 text-[14px] text-[#4b5563]">
           We sent an invitation to <strong>{email.trim()}</strong>. Open it to create your account.
+          {challenge && <> You&apos;ll already be in {challenge.name}.</>}
         </p>
       </div>
     );
@@ -37,7 +52,7 @@ export function JoinForm({ departments }: { departments: { id: string; name: str
       <div className="mt-6 rounded-2xl bg-[#f3f4f6] p-5 text-center">
         <p className="text-[15px] font-semibold text-[#111827]">You already have an account</p>
         <Link
-          href="/sign-in"
+          href={signInHref}
           className="mt-4 inline-flex rounded-full bg-[#0b5d1e] px-5 py-3 text-[14px] font-bold text-white"
         >
           Sign in
@@ -85,7 +100,7 @@ export function JoinForm({ departments }: { departments: { id: string; name: str
       </button>
       <p className="text-center text-[13px] text-[#6b7280]">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-semibold text-[#0b5d1e]">
+        <Link href={signInHref} className="font-semibold text-[#0b5d1e]">
           Sign in
         </Link>
       </p>

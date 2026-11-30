@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { isJoinable } from "@/lib/challenge-logging";
 import { parseEmailList } from "@/lib/email-list";
 import { appUrl, inviteParticipant } from "@/lib/invitations";
 
@@ -23,15 +24,18 @@ function isAllowedDomain(email: string): boolean {
  *
  * @param input.email The visitor's email address.
  * @param input.departmentId The department they selected.
+ * @param input.challengeCode Code from a challenge invite link (/join?code=…), if any.
  * @returns `{ status }` on success, or `{ error }` with a visitor-safe message.
  *
  * Intent: This is a public, unauthenticated action, so it only ever invites the address that
  * was typed (the visitor must open that inbox to finish) and never grants roles. Set
- * JOIN_ALLOWED_EMAIL_DOMAINS to restrict sign-ups to municipal domains.
+ * JOIN_ALLOWED_EMAIL_DOMAINS to restrict sign-ups to municipal domains. A valid challenge code
+ * enrolls the pending invitee right away; an invalid or ended one is ignored.
  */
 export async function requestJoinInvitation(input: {
   email: string;
   departmentId: string;
+  challengeCode?: string;
 }): Promise<JoinRequestResult> {
   const { valid } = parseEmailList(input.email);
   if (valid.length !== 1) return { error: "Enter a single valid email address." };
@@ -41,7 +45,15 @@ export async function requestJoinInvitation(input: {
   const department = await db.department.findUnique({ where: { id: input.departmentId }, select: { id: true } });
   if (!department) return { error: "Please choose your department." };
 
-  const result = await inviteParticipant(email, department.id, await appUrl("/sign-up"));
+  const challenge = input.challengeCode
+    ? await db.challenge.findUnique({
+        where: { code: input.challengeCode.toUpperCase() },
+        select: { id: true, status: true, endDate: true },
+      })
+    : null;
+  const challengeId = challenge && isJoinable(challenge) ? challenge.id : null;
+
+  const result = await inviteParticipant(email, department.id, await appUrl("/sign-up"), challengeId);
   if (result.status === "failed") return { error: "We couldn't send your invitation. Please try again shortly." };
   return { status: result.status };
 }

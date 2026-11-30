@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { getUserChallenges, joinChallenge } from "@/app/actions/challenge";
 import { GLOBAL_CHALLENGE_ID } from "@/lib/constants";
+import { challengeInvitePath } from "@/lib/challenge-invite";
 import {
   Home,
   Leaf,
@@ -22,6 +23,7 @@ import {
   Crown,
   X,
   Loader2,
+  Share2,
 } from "lucide-react";
 import Image from "next/image";
 import {
@@ -208,6 +210,7 @@ export function DashboardClient({
   const [showChallengeModal, setShowChallengeModal] = useState(false);
   const [challengeCode, setChallengeCode] = useState("");
   const [challengeError, setChallengeError] = useState("");
+  const [shareMessage, setShareMessage] = useState("");
   const [leaveChallengeLoading, setLeaveChallengeLoading] = useState(false);
   const [leaveChallengeError, setLeaveChallengeError] = useState("");
   const [showLeaveChallengeModal, setShowLeaveChallengeModal] = useState(false);
@@ -305,6 +308,22 @@ export function DashboardClient({
     } catch (e) {
       console.error(e);
     }
+  }
+
+  // Copies the active challenge's code and invite link so participants can invite colleagues
+  async function handleShareChallenge() {
+    const challenge = challenges.find((c) => c.id === activeChallengeId);
+    if (!challenge) return;
+    const link = window.location.origin + challengeInvitePath(challenge.code);
+    try {
+      await navigator.clipboard.writeText(
+        `Join "${challenge.name}" on GreenStep with code ${challenge.code}: ${link}`,
+      );
+      setShareMessage("Invite copied! Paste it to your colleagues.");
+    } catch {
+      setShareMessage(`Couldn't copy. Share code ${challenge.code} instead.`);
+    }
+    setTimeout(() => setShareMessage(""), 3000);
   }
 
   async function handleJoinChallenge(e: React.FormEvent) {
@@ -638,6 +657,18 @@ export function DashboardClient({
     loadUserChallenges();
   }, []);
 
+  // Invite links send signed-in people here with ?code=: open Join Challenge with it filled in,
+  // then drop it from the URL so a refresh doesn't reopen the modal
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const inviteCode = url.searchParams.get("code");
+    if (!inviteCode) return;
+    setChallengeCode(inviteCode.trim().toUpperCase().slice(0, 6));
+    setShowChallengeModal(true);
+    url.searchParams.delete("code");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
+
   useEffect(() => {
     // Load data scoped to the active challenge
     const cId = activeChallengeId;
@@ -800,6 +831,15 @@ export function DashboardClient({
           </div>
           {!isGlobalView && (
             <button
+              onClick={handleShareChallenge}
+              className="flex items-center gap-1 text-[13px] text-[#0b5d1e] font-bold px-2 hover:opacity-80 shrink-0 whitespace-nowrap"
+            >
+              <Share2 className="h-4 w-4" />
+              Share
+            </button>
+          )}
+          {!isGlobalView && (
+            <button
               onClick={() => setShowLeaveChallengeModal(true)}
               disabled={leaveChallengeLoading}
               className="text-[13px] text-red-600 font-bold px-2 hover:text-red-700 disabled:opacity-50 shrink-0 whitespace-nowrap"
@@ -873,13 +913,22 @@ export function DashboardClient({
             )}
           </div>
           {!isGlobalView && (
-            <button
-              onClick={() => setShowLeaveChallengeModal(true)}
-              disabled={leaveChallengeLoading}
-              className="min-h-11 rounded-[14px] px-3 text-[12px] text-red-600 font-bold hover:text-red-700 disabled:opacity-50 shrink-0 whitespace-nowrap"
-            >
-              {leaveChallengeLoading ? "Leaving..." : "Leave"}
-            </button>
+            <div className="flex items-center">
+              <button
+                onClick={handleShareChallenge}
+                aria-label="Share challenge"
+                className="min-h-11 rounded-[14px] px-3 text-[#0b5d1e] hover:opacity-80"
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setShowLeaveChallengeModal(true)}
+                disabled={leaveChallengeLoading}
+                className="min-h-11 rounded-[14px] px-3 text-[12px] text-red-600 font-bold hover:text-red-700 disabled:opacity-50 shrink-0 whitespace-nowrap"
+              >
+                {leaveChallengeLoading ? "Leaving..." : "Leave"}
+              </button>
+            </div>
           )}
         </div>
 
@@ -903,6 +952,15 @@ export function DashboardClient({
           </div>
         </div>
       </header>
+
+      {shareMessage && (
+        <div
+          role="status"
+          className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#111827] px-5 py-3 text-[13px] font-semibold text-white shadow-lg"
+        >
+          {shareMessage}
+        </div>
+      )}
 
       {/* Join Challenge Modal (Works Desktop & Mobile) */}
       {showChallengeModal && (

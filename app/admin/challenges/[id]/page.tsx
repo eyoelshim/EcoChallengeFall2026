@@ -8,7 +8,11 @@ import { deleteChallenge, getAdminChallengeById, updateChallengeStatus } from "@
 import { deleteTeam } from "@/app/actions/admin-groups";
 import { ConfirmActionButton } from "@/components/admin/ConfirmActionButton";
 import { ParticipantStatusButton } from "./ParticipantStatusButton";
+import { InviteLinkCard } from "./InviteLinkCard";
 import { isCurrentUserSuperAdmin } from "@/lib/authz";
+import { challengeInvitePath } from "@/lib/challenge-invite";
+import { isJoinable } from "@/lib/challenge-logging";
+import { appUrl } from "@/lib/invitations";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +60,10 @@ export default async function ChallengeDetailPage(props: ChallengeDetailPageProp
   const actionsCount = challenge.actions.length;
   const pointsByUser = new Map(challenge.leaderboard.map((row) => [row.userId, row.points]));
   const deactivatedCount = challenge.participants.filter((p) => p.deactivatedAt).length;
+  // Only offer an invite link while people can still join
+  const inviteLink = isJoinable(challenge)
+    ? await appUrl(challengeInvitePath(challenge.code, challenge.departmentId))
+    : null;
 
   return (
     <div className="space-y-6">
@@ -148,6 +156,8 @@ export default async function ChallengeDetailPage(props: ChallengeDetailPageProp
           <Stat icon={Users} label="Participant Count" value={participantCountText} />
         </dl>
       </div>
+
+      {inviteLink && <InviteLinkCard link={inviteLink} />}
 
       {/* Associated Actions Section */}
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
