@@ -86,24 +86,34 @@ export async function GET(
         });
 
         if (challengeActions.length > 0) {
-          // Prefer the challenge's title/points overrides; actionType stays the catalog title so lookups still match
-          actions = challengeActions.map((challengeAction) => ({
-            id: challengeAction.actionCatalog.id,
-            catalogId: challengeAction.actionCatalog.id,
-            challengeActionId: challengeAction.id,
-            title: challengeAction.titleOverride || challengeAction.actionCatalog.title,
-            actionType: challengeAction.actionCatalog.title,
-            description: challengeAction.actionCatalog.description ?? "",
-            category: challengeAction.actionCatalog.category,
-            points: challengeAction.pointsOverride ?? challengeAction.actionCatalog.points,
-          }));
+          actions = challengeActions.map((challengeAction) => {
+            const catalogItem = challengeAction.actionCatalog;
+            // One-way flow: a challenge's own overrides beat the catalog
+            const effectiveTitle =
+              challengeAction.titleOverride || catalogItem.title;
+            const effectivePoints =
+              challengeAction.pointsOverride ?? catalogItem.points;
+
+            return {
+              id: catalogItem.id,
+              catalogId: catalogItem.id,
+              challengeActionId: challengeAction.id,
+              title: effectiveTitle,
+              actionType: effectiveTitle,
+              description: catalogItem.description ?? "",
+              category: catalogItem.category,
+              points: effectivePoints,
+            };
+          });
         }
       }
     }
 
     // 2. Fallback: Query master ActionCatalog when no challenge actions exist
     if (actions.length === 0) {
+      // Private (isGlobal: false) actions belong to one challenge only
       const catalogItems = await db.actionCatalog.findMany({
+        where: { isGlobal: true },
         orderBy: { title: "asc" },
       });
 
@@ -138,6 +148,7 @@ export async function GET(
         const directCatalogItem = await db.actionCatalog.findFirst({
           where: {
             title: { equals: normalizedSearchQuery, mode: "insensitive" },
+            isGlobal: true,
           },
         });
 
