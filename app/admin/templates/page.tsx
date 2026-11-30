@@ -47,6 +47,8 @@ function getTemplateIcon(category: string, name: string) {
   return { icon: Sparkles, color: "text-slate-600 bg-slate-50 ring-slate-100", badge: "bg-slate-100 text-slate-700 ring-slate-200" };
 }
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function TemplatesPage() {
   const [templates, setTemplates] = useState<AdminTemplateItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);

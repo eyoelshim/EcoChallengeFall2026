@@ -1,4 +1,6 @@
 // Shown instantly while a console page's server data loads, so navigation feels responsive
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function AdminLoading() {
   return (
     <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading">

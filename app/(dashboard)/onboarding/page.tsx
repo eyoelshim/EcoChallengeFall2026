@@ -91,6 +91,8 @@ const TOTAL_STEPS = 7;
 
 // ── Component ───────────────────────────────────────────────────────────────
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(0); // 0=welcome, 1-5=categories, 6=summary

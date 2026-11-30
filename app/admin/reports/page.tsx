@@ -32,6 +32,8 @@ const CATEGORY_OPTIONS = [
   { value: "FOOD", label: "Food" },
 ];
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function ReportsPage() {
   const [, startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);

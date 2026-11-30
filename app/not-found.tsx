@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function NotFound() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen p-4">

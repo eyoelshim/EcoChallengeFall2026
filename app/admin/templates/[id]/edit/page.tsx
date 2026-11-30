@@ -3,13 +3,15 @@
 import React, { use, useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import TemplateForm from "../../TemplateForm";
+import { TemplateForm } from "../../TemplateForm";
 import { getAdminTemplateById, type AdminTemplateItem } from "@/app/actions/admin-templates";
 
 interface EditTemplatePageProps {
   params: Promise<{ id: string }>;
 }
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function EditTemplatePage({ params }: EditTemplatePageProps) {
   const { id } = use(params);
   const [mounted, setMounted] = useState(false);

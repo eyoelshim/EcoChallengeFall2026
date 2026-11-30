@@ -30,7 +30,7 @@ const STATUS_OPTIONS: { value: ChallengeStatus; label: string }[] = [
   { value: "ARCHIVED", label: "Archived" },
 ];
 
-export default function EditChallengeForm({ challenge, departments }: EditChallengeFormProps) {
+export function EditChallengeForm({ challenge, departments }: EditChallengeFormProps) {
   const [values, setValues] = useState<ChallengeFormValues>({
     name: challenge.name,
     category: challenge.category,

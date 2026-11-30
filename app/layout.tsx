@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   },
 };
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function RootLayout({
   children,
 }: Readonly<{

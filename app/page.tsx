@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { FeatureCard } from "@/components/FeatureCard";
 
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default async function Home() {
   const { userId } = await auth();
   if (userId) redirect("/dashboard");

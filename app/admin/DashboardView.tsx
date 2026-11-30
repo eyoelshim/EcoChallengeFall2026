@@ -21,7 +21,7 @@ import {
 import type { DashboardTelemetry } from "@/app/actions/admin-dashboard";
 import { formatTimeAgo } from "./dashboard-display";
 
-export default function DashboardView({ telemetry }: { telemetry: DashboardTelemetry }) {
+export function DashboardView({ telemetry }: { telemetry: DashboardTelemetry }) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
 

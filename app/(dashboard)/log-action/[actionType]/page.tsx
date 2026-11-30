@@ -104,6 +104,8 @@ function CategoryIcon({
  *
  * @returns React JSX element representing the action detail view.
  */
+// Default export required by Next.js App Router route convention (exempt from
+// the named-exports-only rule in code_guidelines.md; named exports fail build).
 export default function ActionDetailPage(): React.JSX.Element {
   const routeParams = useParams();
   const fileInputRef = useRef<HTMLInputElement>(null);

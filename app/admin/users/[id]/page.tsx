@@ -2,7 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getAdminUserDetail } from "@/app/actions/admin-users";
 import { isCurrentUserSuperAdmin } from "@/lib/authz";
-import UserDetail from "./UserDetail";
+import { UserDetail } from "./UserDetail";
 
 export const dynamic = "force-dynamic";
 

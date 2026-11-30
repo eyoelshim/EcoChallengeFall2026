@@ -11,6 +11,11 @@ export interface ReportFilterParams {
   endDate?: string;
 }
 
+/**
+ * Retrieves a list of challenges and returns their IDs and names.
+ *
+ * @returns Alphabetically ordered list of challenge names and IDs.
+ */
 export async function getReportChallenges() {
   await requireAdmin();
   return db.challenge.findMany({
@@ -24,6 +29,13 @@ export async function getReportChallenges() {
   });
 }
 
+/**
+ * Retrieves the reports data according to the selected filters.
+ *
+ * @param filters - The filters to use when querying participation data.
+ * @returns Category breakdown (counts and point totals) and matching
+ *   participation rows with participant and department metadata.
+ */
 export async function getLiveData(filters: ReportFilterParams) {
   await requireAdmin();
 
