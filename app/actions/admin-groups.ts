@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
 import { requireAdmin, requireSuperAdmin } from "@/lib/authz";
+import { reviewTeamRequest as reviewTeamRequestRecord } from "@/lib/team-requests";
 
 export interface DepartmentListItem {
   id: string;
@@ -72,7 +73,6 @@ type CreateDepartmentInput = {
 type ReviewTeamRequestInput = {
   requestId: string;
   action: "APPROVE" | "REJECT";
-  reviewerId?: string;
 };
 
 /**
@@ -235,172 +235,150 @@ export async function getPendingTeamRequests(): Promise<TeamRequestItem[]> {
 export const getPendingTeamRequest = getPendingTeamRequests;
 
 /**
- * Review a team creation request (APPROVE or REJECT).
- * Securely determines reviewer via Clerk auth session if not supplied.
- * Creates Team and TeamMember records atomically on approval.
+ * Approve or reject a pending team request from the admin console.
+ *
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ *
+ * Intent: The reviewer always comes from the signed-in session, never from the client, and
+ * the shared lib/team-requests logic (also used by the PATCH API) writes the audit log.
  */
 export async function reviewTeamRequest({
   requestId,
   action,
-  reviewerId,
-}: ReviewTeamRequestInput) {
-  await requireAdmin();
-
-  let actorId = reviewerId;
-  if (!actorId) {
-    const { userId: clerkUserId } = await auth();
-    if (!clerkUserId) throw new Error("Unauthorized");
-    const adminUser = await db.user.findUnique({ where: { clerkId: clerkUserId } });
-    actorId = adminUser?.id;
-  }
-
-  if (!actorId) {
-    throw new Error("Admin reviewer user record not found in database.");
-  }
-
-  return db.$transaction(async (tx) => {
-    const request = await tx.teamRequest.findUnique({
-      where: { id: requestId },
-      include: {
-        requestedBy: true,
-        challenge: { select: { id: true, name: true } },
-      },
+}: ReviewTeamRequestInput): Promise<MutationResult> {
+  const admin = await requireAdmin();
+  return toResult(async () => {
+    await reviewTeamRequestRecord({
+      requestId,
+      reviewerClerkId: admin.id,
+      status: action === "APPROVE" ? "APPROVED" : "REJECTED",
     });
-
-    if (!request) {
-      throw new Error("Team request not found.");
-    }
-
-    if (request.status !== "PENDING") {
-      throw new Error("This request has already been reviewed.");
-    }
-
-    if (action === "REJECT") {
-      const updated = await tx.teamRequest.update({
-        where: { id: requestId },
-        data: {
-          status: "REJECTED",
-          reviewedById: actorId,
-          reviewedAt: new Date(),
-        },
-      });
-
-      await tx.activityLog.create({
-        data: {
-          userId: actorId,
-          action: "Team Request Rejected",
-          details: `Rejected team "${request.name}" for challenge "${request.challenge.name}" requested by ${
-            request.requestedBy.name || request.requestedBy.email
-          }`,
-        },
-      });
-
-      return updated;
-    }
-
-    // Check duplicate team name in the same challenge
-    const duplicateTeam = await tx.team.findFirst({
-      where: { challengeId: request.challengeId, name: request.name },
-      select: { id: true },
-    });
-    if (duplicateTeam) {
-      throw new Error(`A team with name "${request.name}" already exists in this challenge.`);
-    }
-
-    // Create Team
-    const team = await tx.team.create({
-      data: {
-        name: request.name,
-        challengeId: request.challengeId,
-      },
-    });
-
-    // Attach user as TeamMember
-    await tx.teamMember.create({
-      data: {
-        userId: request.requestedById,
-        teamId: team.id,
-      },
-    });
-
-    // Ensure user is enrolled in the challenge
-    await tx.userChallenge.upsert({
-      where: {
-        userId_challengeId: {
-          userId: request.requestedById,
-          challengeId: request.challengeId,
-        },
-      },
-      create: {
-        userId: request.requestedById,
-        challengeId: request.challengeId,
-      },
-      update: {},
-    });
-
-    // Update TeamRequest status to APPROVED
-    const updated = await tx.teamRequest.update({
-      where: { id: requestId },
-      data: {
-        status: "APPROVED",
-        reviewedById: actorId,
-        reviewedAt: new Date(),
-      },
-    });
-
-    // Record activity audit log
-    await tx.activityLog.create({
-      data: {
-        userId: actorId,
-        action: "Team Request Approved",
-        details: `Approved team "${request.name}" for challenge "${request.challenge.name}" (Team ID: ${team.id})`,
-      },
-    });
-
-    return updated;
+    revalidatePath("/admin/groups");
   });
 }
 
 /**
  * Create a new Department record in PostgreSQL.
+ *
+ * @returns The new department, or `{ error }` with a client-safe message (thrown messages are hidden in production).
  */
-export async function createDepartment(input: CreateDepartmentInput) {
+export async function createDepartment(
+  input: CreateDepartmentInput
+): Promise<{ department?: { id: string; name: string; description: string | null }; error?: string }> {
   await requireAdmin();
+  try {
+    const actor = await findActor();
 
-  const { userId: clerkUserId } = await auth();
-  const actor = clerkUserId ? await db.user.findUnique({ where: { clerkId: clerkUserId } }) : null;
+    const trimmedName = input.name.trim();
+    if (!trimmedName) throw new Error("Department name is required.");
 
-  const trimmedName = input.name.trim();
-  if (!trimmedName) {
-    throw new Error("Department name is required.");
-  }
+    const existing = await db.department.findUnique({ where: { name: trimmedName } });
+    if (existing) throw new Error(`A department with the name "${trimmedName}" already exists.`);
 
-  const existing = await db.department.findUnique({
-    where: { name: trimmedName },
-  });
-  if (existing) {
-    throw new Error(`A department with the name "${trimmedName}" already exists.`);
-  }
+    const department = await db.department.create({
+      data: { name: trimmedName, description: input.description?.trim() || null },
+    });
 
-  const department = await db.department.create({
-    data: {
-      name: trimmedName,
-      description: input.description?.trim() || null,
-    },
-  });
-
-  if (actor) {
     await db.activityLog.create({
       data: {
-        userId: actor.id,
+        userId: actor?.id,
         action: "Department Created",
-        details: `Created department "${department.name}" by ${actor.name ?? "Admin"}`,
+        details: `Created department "${department.name}" by ${actor?.name ?? "Admin"}`,
       },
     });
-  }
 
-  revalidatePath("/admin/groups");
-  return department;
+    revalidatePath("/admin/groups");
+    return { department };
+  } catch (err) {
+    console.error(err);
+    return { error: err instanceof Error ? err.message : "Something went wrong" };
+  }
+}
+
+/**
+ * Renames a department or changes its description.
+ *
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ */
+export async function updateDepartment(id: string, input: CreateDepartmentInput): Promise<MutationResult> {
+  await requireAdmin();
+  return toResult(async () => {
+    const actor = await findActor();
+    const name = input.name.trim();
+    if (!name) throw new Error("Department name is required.");
+
+    const department = await db.department.findUnique({ where: { id } });
+    if (!department) throw new Error("Department not found");
+    const clash = await db.department.findFirst({ where: { name, NOT: { id } }, select: { id: true } });
+    if (clash) throw new Error(`A department with the name "${name}" already exists.`);
+
+    await db.$transaction([
+      db.department.update({ where: { id }, data: { name, description: input.description?.trim() || null } }),
+      db.activityLog.create({
+        data: {
+          userId: actor?.id,
+          action: "Department Updated",
+          details: `Updated department "${department.name}"${department.name !== name ? ` → "${name}"` : ""} by ${actor?.name ?? "Admin"}`,
+        },
+      }),
+    ]);
+
+    revalidatePath("/admin/groups");
+    revalidatePath(`/admin/groups/${id}`);
+  });
+}
+
+/**
+ * Users who are not in this department, for the "Add member" picker.
+ */
+export async function getDepartmentCandidates(id: string) {
+  await requireAdmin();
+  return db.user.findMany({
+    where: { OR: [{ departmentId: null }, { departmentId: { not: id } }] },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+/**
+ * Adds a user to a department (moving them out of any other one) or removes them from it.
+ *
+ * @param departmentId Department to add to or remove from.
+ * @param userId Database id of the user.
+ * @param member True to add, false to remove.
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ */
+export async function setDepartmentMember(
+  departmentId: string,
+  userId: string,
+  member: boolean
+): Promise<MutationResult> {
+  await requireAdmin();
+  return toResult(async () => {
+    const actor = await findActor();
+    const [department, user] = await Promise.all([
+      db.department.findUnique({ where: { id: departmentId }, select: { name: true } }),
+      db.user.findUnique({ where: { id: userId }, select: { name: true, email: true, departmentId: true } }),
+    ]);
+    if (!department) throw new Error("Department not found");
+    if (!user) throw new Error("User not found");
+    if ((user.departmentId === departmentId) === member) return;
+
+    await db.$transaction([
+      db.user.update({ where: { id: userId }, data: { departmentId: member ? departmentId : null } }),
+      db.activityLog.create({
+        data: {
+          userId,
+          action: member ? "Added to Department" : "Removed from Department",
+          details: `${user.name ?? user.email} ${member ? "added to" : "removed from"} "${department.name}" by ${actor?.name ?? "Admin"}`,
+        },
+      }),
+    ]);
+
+    revalidatePath("/admin/groups");
+    revalidatePath(`/admin/groups/${departmentId}`);
+    revalidatePath(`/admin/users/${userId}`);
+  });
 }
 
 type MutationResult = { error?: string };

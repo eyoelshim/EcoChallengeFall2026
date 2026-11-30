@@ -38,9 +38,16 @@ export async function POST(req: Request) {
     // Auto-join the creator to the team
     const user = await db.user.findUnique({ where: { clerkId: userId } });
     if (user) {
-      await db.teamMember.create({
-        data: { userId: user.id, teamId: team.id },
-      });
+      await db.$transaction([
+        db.teamMember.create({ data: { userId: user.id, teamId: team.id } }),
+        db.activityLog.create({
+          data: {
+            userId: user.id,
+            action: "Team Created",
+            details: `Team "${team.name}" created in ${challenge.name} by ${user.name ?? "Admin"}`,
+          },
+        }),
+      ]);
     }
 
     return NextResponse.json(team);

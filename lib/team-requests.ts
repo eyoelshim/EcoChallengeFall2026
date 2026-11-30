@@ -125,19 +125,30 @@ export async function reviewTeamRequest({
   }
 
   if (status === "REJECTED") {
-    return db.teamRequest.update({
-      where: { id: request.id },
-      data: {
-        status: TeamRequestStatus.REJECTED,
-        reviewedById: reviewer.id,
-        reviewedAt: new Date(),
-      },
-      include: {
-        requestedBy: { select: { id: true, name: true, email: true } },
-        reviewedBy: { select: { id: true, name: true, email: true } },
-        challenge: { select: { id: true, name: true } },
-      },
-    });
+    const [updated] = await db.$transaction([
+      db.teamRequest.update({
+        where: { id: request.id },
+        data: {
+          status: TeamRequestStatus.REJECTED,
+          reviewedById: reviewer.id,
+          reviewedAt: new Date(),
+        },
+        include: {
+          requestedBy: { select: { id: true, name: true, email: true } },
+          reviewedBy: { select: { id: true, name: true, email: true } },
+          challenge: { select: { id: true, name: true } },
+        },
+      }),
+      // Logged on the requester so the decision shows in their admin activity log
+      db.activityLog.create({
+        data: {
+          userId: request.requestedById,
+          action: "Team Request Rejected",
+          details: `Team "${request.name}" in ${request.challenge.name} by ${reviewer.name ?? "Admin"}`,
+        },
+      }),
+    ]);
+    return updated;
   }
 
   const requesterInChallenge = request.requestedBy.challenges.some(
@@ -174,6 +185,14 @@ export async function reviewTeamRequest({
       data: {
         userId: request.requestedById,
         teamId: team.id,
+      },
+    });
+
+    await tx.activityLog.create({
+      data: {
+        userId: request.requestedById,
+        action: "Team Request Approved",
+        details: `Team "${team.name}" created in ${request.challenge.name} by ${reviewer.name ?? "Admin"}`,
       },
     });
 

@@ -36,11 +36,15 @@ export default function CreateGroupPage() {
 
     try {
       setIsSubmitting(true);
-      const newGroup = await createDepartment({
+      const result = await createDepartment({
         name: trimmedName,
         description: trimmedDesc,
       });
-      setCreatedDepartment(newGroup);
+      if (result.error || !result.department) {
+        setError(result.error ?? "Failed to create department.");
+        return;
+      }
+      setCreatedDepartment(result.department);
     } catch (err) {
       unstable_rethrow(err);
       console.error("Error creating department:", err);
