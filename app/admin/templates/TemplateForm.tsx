@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   AlertTriangle,
@@ -102,6 +102,7 @@ export default function TemplateForm({ initialData, isEdit = false }: TemplateFo
           setSelectedActionIds(ids);
         }
       } catch (err) {
+        unstable_rethrow(err);
         console.error("Failed to load catalog for template form:", err);
       } finally {
         setIsLoadingActions(false);
@@ -173,6 +174,7 @@ export default function TemplateForm({ initialData, isEdit = false }: TemplateFo
       setNewActionPoints(20);
       setNewActionError(null);
     } catch (err) {
+      unstable_rethrow(err);
       setNewActionError(err instanceof Error ? err.message : "Failed to create action.");
     }
   };
@@ -224,6 +226,7 @@ export default function TemplateForm({ initialData, isEdit = false }: TemplateFo
 
       router.push("/admin/templates");
     } catch (err) {
+      unstable_rethrow(err);
       setFormError(err instanceof Error ? err.message : "Failed to save template.");
     } finally {
       setIsSubmitting(false);

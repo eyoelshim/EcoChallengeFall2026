@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Building2 } from "lucide-react";
 import { createDepartment, type DepartmentListItem } from "@/app/actions/admin-groups";
 
@@ -39,6 +40,7 @@ export default function CreateGroupPage() {
       });
       setCreatedDepartment(newGroup);
     } catch (err) {
+      unstable_rethrow(err);
       console.error("Error creating department:", err);
       setError(err instanceof Error ? err.message : "Failed to create department.");
     } finally {

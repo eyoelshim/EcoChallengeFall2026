@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   ArrowLeft,
   Sparkles,
@@ -100,13 +101,19 @@ export default function NewChallengePage() {
           }
         }
       })
-      .catch((err) => console.error("Failed to load templates:", err));
+      .catch((err) => {
+        unstable_rethrow(err);
+        console.error("Failed to load templates:", err);
+      });
   }, []);
 
   useEffect(() => {
     getChallengeFormOptions()
       .then(setOptions)
-      .catch(() => setFormError("Couldn't load departments and past challenges. Refresh to try again."));
+      .catch((err) => {
+        unstable_rethrow(err);
+        setFormError("Couldn't load departments and past challenges. Refresh to try again.");
+      });
   }, []);
 
   const resetForm = () => {

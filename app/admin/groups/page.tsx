@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Plus, Users, Building2, ChevronRight, Award, Check, X, Loader2, Flag } from "lucide-react";
 import {
   getAdminDepartments,
@@ -27,6 +28,7 @@ export default function GroupsPage() {
       setDepartments(deptData);
       setRequests(reqData);
     } catch (err) {
+      unstable_rethrow(err);
       console.error("Failed to load departments or team requests:", err);
     }
   };
@@ -50,6 +52,7 @@ export default function GroupsPage() {
       const refreshedDepts = await getAdminDepartments();
       setDepartments(refreshedDepts);
     } catch (err) {
+      unstable_rethrow(err);
       console.error("Failed to review team request:", err);
       setErrorMessage(err instanceof Error ? err.message : "Failed to process request.");
     } finally {

@@ -10,6 +10,7 @@
 
 import React, { use, useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   ArrowLeft,
   Plus,
@@ -161,6 +162,7 @@ export default function ChallengeActionsPage({
       setChallenge(challengeData);
       setActions(challengeActionData);
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       console.error("Failed to load challenge actions:", caughtError);
     } finally {
       setHasMounted(true);
@@ -186,6 +188,7 @@ export default function ChallengeActionsPage({
       const catalogData = await getGlobalActions();
       setGlobalCatalog(catalogData);
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       console.error("Failed to load catalog:", caughtError);
     }
   };
@@ -299,6 +302,7 @@ export default function ChallengeActionsPage({
       await loadChallengeAndActions();
       setIsFormModalOpen(false);
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       setFormError(
         caughtError instanceof Error
           ? caughtError.message
@@ -334,6 +338,7 @@ export default function ChallengeActionsPage({
         );
       }
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       console.error("Failed to contribute action:", caughtError);
     }
   };
@@ -361,6 +366,7 @@ export default function ChallengeActionsPage({
         alert(removeResult.error || "Failed to remove action.");
       }
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       console.error("Failed to remove action:", caughtError);
     } finally {
       setIsSubmitting(false);
@@ -391,6 +397,7 @@ export default function ChallengeActionsPage({
         alert(attachResult.error || "Failed to attach action from catalog.");
       }
     } catch (caughtError) {
+      unstable_rethrow(caughtError);
       console.error("Failed to attach action from catalog:", caughtError);
     }
   };

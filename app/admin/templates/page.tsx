@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import {
   Bike,
   Zap,
@@ -62,6 +63,7 @@ export default function TemplatesPage() {
       const data = await getAdminTemplates();
       setTemplates(data);
     } catch (err) {
+      unstable_rethrow(err);
       console.error("Failed to load templates:", err);
     } finally {
       setIsLoading(false);
@@ -99,6 +101,7 @@ export default function TemplatesPage() {
         alert(res.error || "Failed to delete template.");
       }
     } catch (err) {
+      unstable_rethrow(err);
       console.error(err);
     } finally {
       setIsDeleting(false);

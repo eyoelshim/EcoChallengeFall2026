@@ -2,6 +2,7 @@
 
 import React, { use, useState, useEffect } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import TemplateForm from "../../TemplateForm";
 import { getAdminTemplateById, type AdminTemplateItem } from "@/app/actions/admin-templates";
@@ -22,6 +23,7 @@ export default function EditTemplatePage({ params }: EditTemplatePageProps) {
         setMounted(true);
       })
       .catch((err) => {
+        unstable_rethrow(err);
         console.error("Failed to load template:", err);
         setMounted(true);
       });
