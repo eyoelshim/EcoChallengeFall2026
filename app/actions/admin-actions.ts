@@ -79,6 +79,61 @@ export interface ActionOperationResult {
 // Global Action Catalog Server Actions
 // ---------------------------------------------------------------------------
 
+/** Catalog values a challenge link inherits when it has no override. */
+interface CatalogValueSnapshot {
+  readonly id: string;
+  readonly points: number;
+  readonly title: string;
+}
+
+/** Catalog fields an edit is about to change; undefined means unchanged. */
+interface InheritedValueChanges {
+  readonly points?: number;
+  readonly title?: string;
+}
+
+/**
+ * Enforces the one-way flow for catalog edits. Before a catalog action's
+ * points or title change, the current values are copied onto every
+ * challenge link that still inherits them, so existing challenges keep
+ * what participants already see. Links with their own override are left
+ * alone.
+ *
+ * @param tx - Open transaction, so the pin and the catalog edit commit
+ *   together
+ * @param catalogItem - Catalog action as it is before the edit
+ * @param nextValues - New points and/or title the edit will write
+ * @returns Promise that resolves once inheriting links are pinned
+ */
+async function pinInheritedValues(
+  tx: Prisma.TransactionClient,
+  catalogItem: CatalogValueSnapshot,
+  nextValues: InheritedValueChanges,
+): Promise<void> {
+  const isPointsChanging =
+    nextValues.points !== undefined &&
+    nextValues.points !== catalogItem.points;
+  const isTitleChanging =
+    nextValues.title !== undefined &&
+    nextValues.title !== catalogItem.title;
+
+  if (isPointsChanging) {
+    await tx.challengeAction.updateMany({
+      where: { actionCatalogId: catalogItem.id, pointsOverride: null },
+      data: { pointsOverride: catalogItem.points },
+    });
+  }
+  if (isTitleChanging) {
+    await tx.challengeAction.updateMany({
+      where: {
+        actionCatalogId: catalogItem.id,
+        OR: [{ titleOverride: null }, { titleOverride: "" }],
+      },
+      data: { titleOverride: catalogItem.title },
+    });
+  }
+}
+
 /**
  * Retrieves all global action catalog entries available for challenge attachment.
  *
@@ -199,9 +254,18 @@ export async function updateGlobalAction(
     prismaUpdateData.points = Math.max(1, Number(updateData.points) || 10);
   }
 
-  const updatedAction = await db.actionCatalog.update({
-    where: { id: actionId },
-    data: prismaUpdateData,
+  const updatedAction = await db.$transaction(async (tx) => {
+    const currentAction = await tx.actionCatalog.findUniqueOrThrow({
+      where: { id: actionId },
+    });
+    await pinInheritedValues(tx, currentAction, {
+      points: prismaUpdateData.points as number | undefined,
+      title: prismaUpdateData.title as string | undefined,
+    });
+    return tx.actionCatalog.update({
+      where: { id: actionId },
+      data: prismaUpdateData,
+    });
   });
 
   revalidatePath(ACTIONS_PATH);
@@ -602,13 +666,22 @@ export async function contributeActionToGlobalCatalog(
       }
     }
 
-    await db.actionCatalog.update({
-      where: { id: actionCatalogId },
-      data: {
-        isGlobal: true,
-        ...(titleToPublish ? { title: titleToPublish } : {}),
-        ...(pointsToPublish ? { points: pointsToPublish } : {}),
-      },
+    await db.$transaction(async (tx) => {
+      const currentAction = await tx.actionCatalog.findUniqueOrThrow({
+        where: { id: actionCatalogId },
+      });
+      await pinInheritedValues(tx, currentAction, {
+        points: pointsToPublish,
+        title: titleToPublish,
+      });
+      await tx.actionCatalog.update({
+        where: { id: actionCatalogId },
+        data: {
+          isGlobal: true,
+          ...(titleToPublish ? { title: titleToPublish } : {}),
+          ...(pointsToPublish ? { points: pointsToPublish } : {}),
+        },
+      });
     });
 
     revalidatePath(ACTIONS_PATH);

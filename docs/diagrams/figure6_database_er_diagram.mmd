@@ -1,0 +1,131 @@
+erDiagram
+    DEPARTMENT ||--o{ USER : employs
+    DEPARTMENT ||--o{ CHALLENGE : scopes
+    USER ||--o{ USER_CHALLENGE : participates_in
+    CHALLENGE ||--o{ USER_CHALLENGE : has_participants
+    CHALLENGE ||--o{ TEAM : hosts
+    TEAM ||--o{ TEAM_MEMBER : includes
+    USER ||--o{ TEAM_MEMBER : member_of
+    USER ||--o{ ACTION : logs
+    CHALLENGE ||--o{ ACTION : tracks
+    CHALLENGE ||--o{ TEAM_REQUEST : receives
+    USER ||--o{ TEAM_REQUEST : creates_request
+    USER ||--o{ TEAM_REQUEST : reviews_request
+    CHALLENGE ||--o{ CHALLENGE_ACTION : configures
+    ACTION_CATALOG ||--o{ CHALLENGE_ACTION : referenced_by
+    USER ||--o{ ACTIVITY_LOG : generates
+
+    DEPARTMENT {
+        string id PK
+        string name UK
+        string description
+        datetime createdAt
+    }
+
+    USER {
+        string id PK
+        string clerkId UK
+        string email UK
+        string name
+        string departmentId FK
+        string role
+        string status
+        boolean onboarded
+        int streak
+        datetime lastActionDate
+        datetime createdAt
+    }
+
+    CHALLENGE {
+        string id PK
+        string code UK
+        string name
+        string departmentId FK
+        string status
+        boolean isTeamBased
+        datetime startDate
+        datetime endDate
+        string category
+        string themeColor
+    }
+
+    USER_CHALLENGE {
+        string id PK
+        string userId FK
+        string challengeId FK
+        datetime deactivatedAt
+        datetime createdAt
+    }
+
+    TEAM {
+        string id PK
+        string name
+        string challengeId FK
+        datetime createdAt
+    }
+
+    TEAM_MEMBER {
+        string id PK
+        string userId FK
+        string teamId FK
+        datetime joinedAt
+    }
+
+    ACTION {
+        string id PK
+        string userId FK
+        string challengeId FK
+        string category
+        string actionType
+        int points
+        string note
+        string imageUrl
+        datetime date
+        datetime createdAt
+    }
+
+    TEAM_REQUEST {
+        string id PK
+        string challengeId FK
+        string requestedById FK
+        string reviewedById FK
+        string name
+        string status
+        string message
+        datetime reviewedAt
+        datetime createdAt
+    }
+
+    ACTION_CATALOG {
+        string id PK
+        string title
+        string description
+        string category
+        int points
+        boolean isGlobal
+        datetime createdAt
+    }
+
+    CHALLENGE_ACTION {
+        string id PK
+        string challengeId FK
+        string actionCatalogId FK
+        int pointsOverride
+        string titleOverride
+    }
+
+    CHALLENGE_TEMPLATE {
+        string id PK
+        string name
+        string description
+        string themeColor
+        datetime createdAt
+    }
+
+    ACTIVITY_LOG {
+        string id PK
+        string userId FK
+        string action
+        string details
+        datetime timestamp
+    }

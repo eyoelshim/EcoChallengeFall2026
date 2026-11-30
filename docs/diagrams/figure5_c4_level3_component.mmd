@@ -1,0 +1,32 @@
+flowchart TD
+    ClientApp["Client UI (Browser) [Container: React 19]"]
+    ClerkAuth["Clerk Auth [External Container: SaaS]"]
+    NeonDB["Neon PostgreSQL Database [External Container: Cloud DB]"]
+
+    subgraph ServerlessApp ["Next.js 15 Web Application & Serverless Backend Container"]
+        Middleware["Edge Middleware [Component: middleware.ts]<br/>Intercepts requests; enforces Clerk route protection on non-public paths"]
+        AuthGuard["Authorization Guard [Component: lib/authz.ts]<br/>Evaluates user roles; caches Clerk currentUser(); checks SUPERADMIN_EMAILS"]
+        ServerComponents["Server Components & Layouts [Component: React Server Components]<br/>Renders admin and dashboard page shells; fetches initial server state"]
+        ServerActions["Server Actions Controller [Component: app/actions/*]<br/>Handles mutations: admin-dashboard, admin-users, challenge, join"]
+        RouteHandlers["API Route Handlers [Component: app/api/*]<br/>Serves REST endpoints: /api/leaderboard, /api/actions, /api/stats, /api/export/csv"]
+        DomainServices["Domain & Lifecycle Services [Component: lib/*]<br/>Encapsulates business rules: challenge-lifecycle, team-requests, actions-data"]
+        DataAccessLayer["Data Access Layer [Component: lib/db.ts]<br/>PrismaClient singleton providing type-safe queries, field omissions, and connection pooling"]
+    end
+
+    ClientApp -->|"1. Inbound HTTP Requests"| Middleware
+    Middleware -->|"2. Validates session JWT"| ClerkAuth
+    Middleware -->|"3. Forwards authenticated request"| ServerComponents
+    
+    ClientApp -->|"Invokes mutations (RPC over HTTP POST)"| ServerActions
+    ClientApp -->|"Queries leaderboard & stats (HTTP GET)"| RouteHandlers
+    
+    ServerActions -->|"Verifies Admin / SuperAdmin permissions"| AuthGuard
+    RouteHandlers -->|"Verifies session & permissions"| AuthGuard
+    AuthGuard -->|"Fetches authenticated user identity"| ClerkAuth
+    
+    ServerComponents -->|"Executes data reads"| DataAccessLayer
+    ServerActions -->|"Executes domain operations"| DomainServices
+    RouteHandlers -->|"Executes domain operations"| DomainServices
+    
+    DomainServices -->|"Executes CRUD & aggregations"| DataAccessLayer
+    DataAccessLayer -->|"Executes SQL queries over TLS (Port 5432)"| NeonDB

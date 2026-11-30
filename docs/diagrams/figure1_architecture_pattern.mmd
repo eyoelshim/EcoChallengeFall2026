@@ -1,0 +1,39 @@
+flowchart TD
+    subgraph PresentationTier ["1. Presentation Layer (Client Browser / Vercel Edge)"]
+        UI_Client["Client Components (React 19)<br/>DashboardClient, UsersTable, TemplateForm<br/>Recharts v3 Telemetry & Lucide Icons"]
+        UI_Server["Server Components & Layouts (RSC)<br/>app/(dashboard)/layout.tsx, app/admin/layout.tsx<br/>Streaming SSR HTML & Server Payloads"]
+    end
+
+    subgraph LogicTier ["2. Application & Business Logic Layer (Next.js 15 Serverless Runtime)"]
+        Middleware["Edge Middleware (clerkMiddleware)<br/>Route Protection & Session Interception"]
+        AuthGuard["Authorization & RBAC Guard (lib/authz.ts)<br/>Role Verification: SUPERADMIN, ADMIN, GENERAL_USER"]
+        ServerActions["Server Actions (app/actions/*)<br/>admin-dashboard, admin-users, challenge.ts<br/>Transactional mutations via db.$transaction"]
+        RouteHandlers["REST API Route Handlers (app/api/*)<br/>/api/leaderboard (Dense Ranking Calculation)<br/>/api/actions, /api/stats, /api/export/csv"]
+        DomainServices["Domain Services (lib/*)<br/>challenge-lifecycle, team-requests, actions-data"]
+    end
+
+    subgraph DataTier ["3. Data Access & Persistence Layer (Prisma ORM v6)"]
+        PrismaClient["Prisma Client Instance (lib/db.ts)<br/>Global Singleton in Dev / Pooled in Prod<br/>Selective Column Projections (omit base64 photos)"]
+        PrismaSchema["Relational Schema Entities<br/>User, Department, Challenge, Action<br/>Team, TeamMember, TeamRequest, ActivityLog"]
+    end
+
+    subgraph CloudInfra ["4. External Managed Cloud Infrastructure"]
+        ClerkAuth["Clerk Auth SaaS<br/>User Directory & OAuth Sessions<br/>Role Claims in publicMetadata"]
+        NeonPostgres["Neon PostgreSQL Database<br/>Serverless Scale-to-Zero Compute<br/>Encrypted Storage & Connection Pooling"]
+    end
+
+    UI_Client -->|"User Interactions / Form Submissions"| ServerActions
+    UI_Client -->|"Fetch Cached / Polled Data (HTTPS)"| RouteHandlers
+    UI_Server -->|"Invokes Direct Data Reads"| PrismaClient
+    
+    ServerActions -->|"Enforces Roles & Session"| AuthGuard
+    RouteHandlers -->|"Validates Session Token"| AuthGuard
+    Middleware -->|"Intercepts Request / Checks Public Routes"| ClerkAuth
+    AuthGuard -->|"Validates JWT Claims"| ClerkAuth
+
+    ServerActions -->|"Executes Business Rules"| DomainServices
+    RouteHandlers -->|"Executes Aggregations"| DomainServices
+    DomainServices -->|"Executes Type-Safe Queries"| PrismaClient
+    
+    PrismaClient -->|"Maps Schema Operations"| PrismaSchema
+    PrismaSchema -->|"SQL over TLS / Connection Pool (Port 5432)"| NeonPostgres

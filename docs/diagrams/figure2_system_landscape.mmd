@@ -1,0 +1,24 @@
+flowchart TD
+    subgraph Users ["Stakeholders & User Personas"]
+        Participant["Participant [Person]<br/>City/MPCA employee who logs eco-actions, maintains streaks, and joins municipal teams"]
+        MuniAdmin["Municipality Admin [Person]<br/>Local government coordinator managing city challenges, team requests, and participant rosters"]
+        MPCASuperAdmin["MPCA SuperAdmin [Person]<br/>Statewide administrator managing global catalogs, challenge templates, and compliance reports"]
+    end
+
+    subgraph EnterpriseBoundary ["Minnesota GreenStep Cities & MPCA Ecosystem"]
+        EcoApp["GreenStep Eco Challenge Web App [Software System]<br/>Next.js 15 platform providing gamified sustainability tracking and administrative management"]
+    end
+
+    subgraph ExternalSystems ["External Supporting Infrastructure"]
+        ClerkAuth["Clerk Auth [External SaaS System]<br/>Manages identity authentication, session cookies, OAuth, and RBAC metadata"]
+        NeonDB["Neon PostgreSQL Database [External Cloud Database]<br/>Serverless PostgreSQL database storing users, departments, challenges, actions, and audit logs"]
+        VercelPlatform["Vercel Cloud Platform [External Cloud Infrastructure]<br/>Hosts Next.js Serverless Functions, Edge Middleware, and static asset distribution"]
+    end
+
+    Participant -->|"Logs sustainable actions, views leaderboards, joins teams over HTTPS"| EcoApp
+    MuniAdmin -->|"Configures local challenges, approves teams, reviews rosters over HTTPS"| EcoApp
+    MPCASuperAdmin -->|"Creates templates, manages action catalogs, exports audit reports over HTTPS"| EcoApp
+
+    EcoApp -->|"Authenticates sessions & synchronizes user roles via HTTPS / REST"| ClerkAuth
+    EcoApp -->|"Reads and persists relational challenge data via Prisma over SQL / TLS"| NeonDB
+    EcoApp -.->|"Deployed to and executed on"| VercelPlatform
