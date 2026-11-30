@@ -259,44 +259,126 @@ export async function reviewTeamRequest({
 
 /**
  * Create a new Department record in PostgreSQL.
+ *
+ * @returns The new department, or `{ error }` with a client-safe message (thrown messages are hidden in production).
  */
-export async function createDepartment(input: CreateDepartmentInput) {
+export async function createDepartment(
+  input: CreateDepartmentInput
+): Promise<{ department?: { id: string; name: string; description: string | null }; error?: string }> {
   await requireAdmin();
+  try {
+    const actor = await findActor();
 
-  const { userId: clerkUserId } = await auth();
-  const actor = clerkUserId ? await db.user.findUnique({ where: { clerkId: clerkUserId } }) : null;
+    const trimmedName = input.name.trim();
+    if (!trimmedName) throw new Error("Department name is required.");
 
-  const trimmedName = input.name.trim();
-  if (!trimmedName) {
-    throw new Error("Department name is required.");
-  }
+    const existing = await db.department.findUnique({ where: { name: trimmedName } });
+    if (existing) throw new Error(`A department with the name "${trimmedName}" already exists.`);
 
-  const existing = await db.department.findUnique({
-    where: { name: trimmedName },
-  });
-  if (existing) {
-    throw new Error(`A department with the name "${trimmedName}" already exists.`);
-  }
+    const department = await db.department.create({
+      data: { name: trimmedName, description: input.description?.trim() || null },
+    });
 
-  const department = await db.department.create({
-    data: {
-      name: trimmedName,
-      description: input.description?.trim() || null,
-    },
-  });
-
-  if (actor) {
     await db.activityLog.create({
       data: {
-        userId: actor.id,
+        userId: actor?.id,
         action: "Department Created",
-        details: `Created department "${department.name}" by ${actor.name ?? "Admin"}`,
+        details: `Created department "${department.name}" by ${actor?.name ?? "Admin"}`,
       },
     });
-  }
 
-  revalidatePath("/admin/groups");
-  return department;
+    revalidatePath("/admin/groups");
+    return { department };
+  } catch (err) {
+    console.error(err);
+    return { error: err instanceof Error ? err.message : "Something went wrong" };
+  }
+}
+
+/**
+ * Renames a department or changes its description.
+ *
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ */
+export async function updateDepartment(id: string, input: CreateDepartmentInput): Promise<MutationResult> {
+  await requireAdmin();
+  return toResult(async () => {
+    const actor = await findActor();
+    const name = input.name.trim();
+    if (!name) throw new Error("Department name is required.");
+
+    const department = await db.department.findUnique({ where: { id } });
+    if (!department) throw new Error("Department not found");
+    const clash = await db.department.findFirst({ where: { name, NOT: { id } }, select: { id: true } });
+    if (clash) throw new Error(`A department with the name "${name}" already exists.`);
+
+    await db.$transaction([
+      db.department.update({ where: { id }, data: { name, description: input.description?.trim() || null } }),
+      db.activityLog.create({
+        data: {
+          userId: actor?.id,
+          action: "Department Updated",
+          details: `Updated department "${department.name}"${department.name !== name ? ` → "${name}"` : ""} by ${actor?.name ?? "Admin"}`,
+        },
+      }),
+    ]);
+
+    revalidatePath("/admin/groups");
+    revalidatePath(`/admin/groups/${id}`);
+  });
+}
+
+/**
+ * Users who are not in this department, for the "Add member" picker.
+ */
+export async function getDepartmentCandidates(id: string) {
+  await requireAdmin();
+  return db.user.findMany({
+    where: { OR: [{ departmentId: null }, { departmentId: { not: id } }] },
+    select: { id: true, name: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+/**
+ * Adds a user to a department (moving them out of any other one) or removes them from it.
+ *
+ * @param departmentId Department to add to or remove from.
+ * @param userId Database id of the user.
+ * @param member True to add, false to remove.
+ * @returns An empty object on success, or `{ error }` with a client-safe message.
+ */
+export async function setDepartmentMember(
+  departmentId: string,
+  userId: string,
+  member: boolean
+): Promise<MutationResult> {
+  await requireAdmin();
+  return toResult(async () => {
+    const actor = await findActor();
+    const [department, user] = await Promise.all([
+      db.department.findUnique({ where: { id: departmentId }, select: { name: true } }),
+      db.user.findUnique({ where: { id: userId }, select: { name: true, email: true, departmentId: true } }),
+    ]);
+    if (!department) throw new Error("Department not found");
+    if (!user) throw new Error("User not found");
+    if ((user.departmentId === departmentId) === member) return;
+
+    await db.$transaction([
+      db.user.update({ where: { id: userId }, data: { departmentId: member ? departmentId : null } }),
+      db.activityLog.create({
+        data: {
+          userId,
+          action: member ? "Added to Department" : "Removed from Department",
+          details: `${user.name ?? user.email} ${member ? "added to" : "removed from"} "${department.name}" by ${actor?.name ?? "Admin"}`,
+        },
+      }),
+    ]);
+
+    revalidatePath("/admin/groups");
+    revalidatePath(`/admin/groups/${departmentId}`);
+    revalidatePath(`/admin/users/${userId}`);
+  });
 }
 
 type MutationResult = { error?: string };

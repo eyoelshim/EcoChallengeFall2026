@@ -5,10 +5,12 @@ import { ArrowLeft, Users, Award, Building2, Flag } from "lucide-react";
 import {
   deleteDepartment,
   getAdminDepartment,
+  getDepartmentCandidates,
   type DepartmentMemberItem,
 } from "@/app/actions/admin-groups";
 import { ConfirmActionButton } from "@/components/admin/ConfirmActionButton";
 import { isCurrentUserSuperAdmin } from "@/lib/authz";
+import { AddMemberForm, EditDepartmentForm, RemoveMemberButton } from "./DepartmentControls";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -16,7 +18,11 @@ interface PageProps {
 
 export default async function GroupDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const [group, isSuperAdmin] = await Promise.all([getAdminDepartment(id), isCurrentUserSuperAdmin()]);
+  const [group, isSuperAdmin, candidates] = await Promise.all([
+    getAdminDepartment(id),
+    isCurrentUserSuperAdmin(),
+    getDepartmentCandidates(id),
+  ]);
 
   if (!group) {
     notFound();
@@ -33,6 +39,8 @@ export default async function GroupDetailPage({ params }: PageProps) {
           <ArrowLeft className="w-4 h-4" />
           Back to Departments
         </Link>
+        <div className="flex items-center gap-2">
+        <EditDepartmentForm id={id} name={group.name} description={group.description} />
         {/* Departments have no archive state, so regular admins get no structural action here */}
         {isSuperAdmin && (
           <ConfirmActionButton
@@ -53,6 +61,7 @@ export default async function GroupDetailPage({ params }: PageProps) {
             redirectTo="/admin/groups"
           />
         )}
+        </div>
       </div>
 
       {/* Group overview card */}
@@ -124,9 +133,12 @@ export default async function GroupDetailPage({ params }: PageProps) {
               All faculty, staff, and students participating under this department.
             </p>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-full">
-            {group.users.length} {group.users.length === 1 ? "Member" : "Members"} Listed
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-full whitespace-nowrap">
+              {group.users.length} {group.users.length === 1 ? "Member" : "Members"} Listed
+            </span>
+            <AddMemberForm departmentId={id} candidates={candidates} />
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -157,12 +169,15 @@ export default async function GroupDetailPage({ params }: PageProps) {
                 >
                   Actions Logged
                 </th>
+                <th scope="col" className="px-6 py-3">
+                  <span className="sr-only">Manage</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
               {group.users.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan={5} className="px-6 py-8 text-center text-slate-400">
                     No members have joined this department yet.
                   </td>
                 </tr>
@@ -196,6 +211,14 @@ export default async function GroupDetailPage({ params }: PageProps) {
                     </td>
                     <td className="px-6 py-4 text-right font-medium text-slate-900 whitespace-nowrap">
                       {member.actionsLogged}
+                    </td>
+                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <RemoveMemberButton
+                        departmentId={id}
+                        departmentName={group.name}
+                        userId={member.id}
+                        userName={member.name || member.email || "This member"}
+                      />
                     </td>
                   </tr>
                 ))
