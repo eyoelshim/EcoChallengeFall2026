@@ -201,6 +201,7 @@ export default function DashboardClient({
   isAdmin: boolean;
 }) {
   const [challenges, setChallenges] = useState<ChallengeType[]>([]);
+  const [challengesLoaded, setChallengesLoaded] = useState(false);
   const [globalChallengeName, setGlobalChallengeName] = useState("GreenStep");
   const [activeChallengeId, setActiveChallengeId] =
     useState<string>(GLOBAL_CHALLENGE_ID);
@@ -299,11 +300,8 @@ export default function DashboardClient({
       setGlobalChallengeName(globalChallenge?.name ?? "GreenStep");
       setChallenges(namedChallenges);
       const saved = localStorage.getItem("activeChallengeId");
-      const isSavedCategoryView = saved?.startsWith("CATEGORY_") ?? false;
 
       if (saved && namedChallenges.find((c) => c.id === saved)) {
-        setActiveChallengeId(saved);
-      } else if (isSavedCategoryView && saved) {
         setActiveChallengeId(saved);
       } else if (saved === GLOBAL_CHALLENGE_ID) {
         setActiveChallengeId(GLOBAL_CHALLENGE_ID);
@@ -317,6 +315,8 @@ export default function DashboardClient({
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      setChallengesLoaded(true);
     }
   }
 
@@ -838,11 +838,6 @@ export default function DashboardClient({
                   {c.name}
                 </option>
               ))}
-              <option value="CATEGORY_TRANSPORT">Transportation Challenge</option>
-              <option value="CATEGORY_WATER">Water Challenge</option>
-              <option value="CATEGORY_ENERGY">Energy Challenge</option>
-              <option value="CATEGORY_RECYCLING">Recycling Challenge</option>
-              <option value="CATEGORY_FOOD">Food Challenge</option>
             </select>
             {isChallengeDataLoading && (
               <Loader2 className="h-4 w-4 animate-spin text-[#0b5d1e]" />
@@ -915,11 +910,6 @@ export default function DashboardClient({
                   {c.name}
                 </option>
               ))}
-              <option value="CATEGORY_TRANSPORT">Transportation Challenge</option>
-              <option value="CATEGORY_WATER">Water Challenge</option>
-              <option value="CATEGORY_ENERGY">Energy Challenge</option>
-              <option value="CATEGORY_RECYCLING">Recycling Challenge</option>
-              <option value="CATEGORY_FOOD">Food Challenge</option>
             </select>
             {isChallengeDataLoading && (
               <span className="absolute right-3 pointer-events-none">
@@ -1242,6 +1232,12 @@ export default function DashboardClient({
         {leaveChallengeError && (
           <div className="mx-auto mb-4 w-full max-w-[800px] rounded-[18px] border border-red-100 bg-red-50 px-4 py-3 text-center text-[13px] font-medium text-red-700">
             {leaveChallengeError}
+          </div>
+        )}
+        {challengesLoaded && challenges.length === 0 && (
+          <div className="mx-auto mb-4 w-full max-w-[800px] rounded-[18px] border border-[#cfe5d4] bg-[#e8f3eb] px-4 py-3 text-center text-[13px] font-medium text-[#0b5d1e]">
+            You haven&apos;t joined a municipal challenge yet. Click &apos;+ Join
+            Challenge&apos; to enter your city&apos;s code!
           </div>
         )}
         {tab === "home" && (
