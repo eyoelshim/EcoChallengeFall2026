@@ -1,13 +1,20 @@
 import type { ChallengeStatus } from "@prisma/client";
+import { APP_TIME_ZONE } from "@/lib/constants";
 
 // Challenge lifecycle rules shared by the admin console (server actions and forms).
 // Kept free of server-only imports so client components can use it too.
 
-// Challenge dates are stored as UTC midnight, so compare them as UTC YYYY-MM-DD strings
-export function todayISODate(): string {
-  return new Date().toISOString().slice(0, 10);
+// Today in APP_TIME_ZONE as YYYY-MM-DD (en-CA's format). UTC would be tomorrow on a Minnesota evening.
+export function todayISODate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: APP_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
+// Stored dates are UTC midnight of the calendar day, so read them back in UTC
 export function toISODate(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : "";
 }
