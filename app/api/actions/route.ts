@@ -219,6 +219,17 @@ export async function POST(req: Request): Promise<NextResponse> {
       user.challenges.find((uc) => loggingBlockedReason(uc.challenge) === null)?.challengeId ??
       GLOBAL_CHALLENGE_ID;
 
+    // A client-supplied challengeId must be one the user actually joined
+    if (
+      challengeId !== GLOBAL_CHALLENGE_ID &&
+      !user.challenges.some((uc) => uc.challengeId === challengeId)
+    ) {
+      return NextResponse.json(
+        { error: "Join this challenge before logging actions in it." },
+        { status: 403 },
+      );
+    }
+
     if (await isDeactivatedInChallenge(user.id, challengeId)) {
       return NextResponse.json(
         { error: DEACTIVATED_IN_CHALLENGE_MESSAGE },
