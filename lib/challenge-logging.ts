@@ -45,3 +45,10 @@ export function isVisibleToParticipant(challenge: LifecycleChallenge, now = new 
   if (challenge.status !== "ACTIVE" && challenge.status !== "UPCOMING") return false;
   return loggingBlockedReason(challenge, now) === null;
 }
+
+// Whether new participants can still join: not Completed/Archived, and not past the whole last day
+export function isJoinable(challenge: LifecycleChallenge, now = new Date()): boolean {
+  if (challenge.id === GLOBAL_CHALLENGE_ID) return false;
+  if (challenge.status === "COMPLETED" || challenge.status === "ARCHIVED") return false;
+  return !challenge.endDate || now < challengeEndsAt(challenge.endDate);
+}

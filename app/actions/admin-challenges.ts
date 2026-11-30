@@ -134,6 +134,7 @@ export async function getAdminChallengeById(id: string) {
     startDate: challenge.startDate,
     endDate: challenge.endDate,
     department: challenge.department?.name ?? null,
+    departmentId: challenge.departmentId,
     participantCount: participants.length,
     participants,
     teams: challenge.teams.map((team) => ({

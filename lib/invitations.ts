@@ -30,17 +30,20 @@ function errorMessage(err: unknown): string {
  * @param email Lowercased email address to invite.
  * @param departmentId Department to pre-assign, or null to let the participant choose at onboarding.
  * @param redirectUrl Absolute sign-up URL the invitation link should open.
+ * @param challengeId Challenge to enroll the pending user in (from a challenge invite link), or null.
  * @returns The outcome for this address; never throws, so one bad address can't sink a batch.
  *
  * Intent: Clerk sends the email; the pending row (status INVITED, no clerkId) holds the
- * department so the dashboard can link it by email on first sign-in. Re-inviting a pending
- * address simply sends a fresh email, which is how expired invitations get renewed.
- * Clerk is called first so a failed email never leaves an "Invited" row nobody was told about.
+ * department (and any challenge enrollment) so the dashboard can link it by email on first
+ * sign-in. Re-inviting a pending address simply sends a fresh email, which is how expired
+ * invitations get renewed. Clerk is called first so a failed email never leaves an "Invited"
+ * row nobody was told about.
  */
 export async function inviteParticipant(
   email: string,
   departmentId: string | null,
-  redirectUrl: string
+  redirectUrl: string,
+  challengeId: string | null = null
 ): Promise<InviteResult> {
   try {
     const existing = await db.user.findUnique({ where: { email } });
@@ -55,11 +58,17 @@ export async function inviteParticipant(
 
     // Keep both department fields in sync: the Users filter reads the legacy name, Groups read the id
     const departmentData = department ? { departmentId: department.id, departmentName: department.name } : {};
-    if (existing) {
-      await db.user.update({ where: { id: existing.id }, data: departmentData });
-    } else {
-      await db.user.create({
-        data: { email, name: email.split("@")[0], status: UserStatus.INVITED, ...departmentData },
+    const user = existing
+      ? await db.user.update({ where: { id: existing.id }, data: departmentData })
+      : await db.user.create({
+          data: { email, name: email.split("@")[0], status: UserStatus.INVITED, ...departmentData },
+        });
+
+    if (challengeId) {
+      await db.userChallenge.upsert({
+        where: { userId_challengeId: { userId: user.id, challengeId } },
+        update: {},
+        create: { userId: user.id, challengeId },
       });
     }
 
