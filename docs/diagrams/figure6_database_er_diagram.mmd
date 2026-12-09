@@ -27,26 +27,32 @@ erDiagram
         string clerkId UK
         string email UK
         string name
+        string departmentName
         string departmentId FK
-        string role
-        string status
+        enum role
+        enum status
         boolean onboarded
         int streak
         datetime lastActionDate
         datetime createdAt
+        datetime updatedAt
     }
 
     CHALLENGE {
         string id PK
         string code UK
         string name
-        string departmentId FK
-        string status
+        string description
+        string category
+        enum status
         boolean isTeamBased
         datetime startDate
         datetime endDate
-        string category
         string themeColor
+        string createdBy
+        string departmentId FK
+        datetime createdAt
+        datetime updatedAt
     }
 
     USER_CHALLENGE {
@@ -62,6 +68,7 @@ erDiagram
         string name
         string challengeId FK
         datetime createdAt
+        datetime updatedAt
     }
 
     TEAM_MEMBER {
@@ -75,7 +82,7 @@ erDiagram
         string id PK
         string userId FK
         string challengeId FK
-        string category
+        enum category
         string actionType
         int points
         string note
@@ -90,17 +97,18 @@ erDiagram
         string requestedById FK
         string reviewedById FK
         string name
-        string status
+        enum status
         string message
         datetime reviewedAt
         datetime createdAt
+        datetime updatedAt
     }
 
     ACTION_CATALOG {
         string id PK
         string title
         string description
-        string category
+        enum category
         int points
         boolean isGlobal
         datetime createdAt
@@ -118,7 +126,9 @@ erDiagram
         string id PK
         string name
         string description
+        string_array categories
         string themeColor
+        json actions
         datetime createdAt
     }
 

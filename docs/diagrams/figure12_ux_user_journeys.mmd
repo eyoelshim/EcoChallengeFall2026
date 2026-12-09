@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph ParticipantJourney ["Participant User Journeys"]
+        P_Start(["Visit / or /join?code="])
+        P_Auth["Clerk Sign-In / Sign-Up"]
+        P_Onboard["7-Step Onboarding (/onboarding)<br/>Locked Dept if Invited"]
+        P_Dash["Participant Dashboard (/dashboard)<br/>Switch Challenges, Share Code, View Ranks"]
+        P_Log["Log Action (/log-action -> /[actionType])<br/>+10 Story Note / +15 Photo Bonus"]
+        P_Teams["Teams Tab<br/>Join Team or Request New Team"]
+
+        P_Start --> P_Auth --> P_Onboard --> P_Dash
+        P_Dash --> P_Log --> P_Dash
+        P_Dash --> P_Teams --> P_Dash
+    end
+
+    subgraph AdminJourney ["Administrator & SuperAdmin Journeys"]
+        A_Guard{"lib/authz.ts<br/>isAdminUser?"}
+        A_Deny["/admin/unauthorized (403)"]
+        A_Home["Admin Dashboard (/admin)<br/>Live KPIs, Category Mix, Activity Feed"]
+        A_Chal["Challenges (/admin/challenges)<br/>New / Template / Clone / Edit / Reopen"]
+        A_Cat["One-Way Catalog (/admin/actions &<br/>/challenges/[id]/actions)"]
+        A_Users["Users & Groups (/admin/users, /groups)<br/>Bulk Invite, Deactivate, Approve Teams"]
+        A_Super["SuperAdmin Only<br/>Role Changes & Permanent Deletions"]
+        A_Rep["Reports (/admin/reports)<br/>Filter & Export Excel-Safe CSV"]
+
+        A_Guard -->|"No (or Demoted)"| A_Deny
+        A_Guard -->|"Yes"| A_Home
+        A_Home --> A_Chal --> A_Cat
+        A_Home --> A_Users --> A_Super
+        A_Home --> A_Rep
+    end

@@ -1,9 +1,24 @@
 # GreenStep: Coding Standards & Code Construction Guidelines
 
-**Fall 2026 Edition — Senior Capstone (CISC480)**  
-**Project:** Eco Challenge
-**Tech Stack:** Next.js 15 (App Router), TypeScript 5, React 19, Prisma ORM (PostgreSQL), Clerk Authentication, Tailwind CSS  
-**Authors & Contributors:** Uyen Thy Duong, Ebin Thomas, Eyoel Shimeles, Anna Mary Southern
+**Document Filename:** `code_guidelines.md` (PDF export: `docs/source_code_documentation.pdf`)  
+**Descriptive Title:** GreenStep Employee Sustainability Challenge — Source Code Documentation & Construction Guidelines  
+**Document Type:** Product Documentation — Source Code Documentation  
+**Authors:** Uyen Thy Duong, Eyoel Woldehawariat, Ebin Thomas, Anna Mary Southern  
+**Class & Section:** CISC480-D02 — Senior Capstone  
+**Submission Date:** December 9, 2026  
+**Project:** Eco Challenge (`EcoChallengeFall2026`)  
+**Tech Stack:** Next.js 15 (App Router), TypeScript 5, React 19, Prisma ORM v6 (PostgreSQL), Clerk Authentication v7, Tailwind CSS v3
+
+---
+
+## Table of Contents
+
+- [Quick Reference Checklist (Before Commit)](#quick-reference-checklist-before-commit)
+- [Phase 1: Align and Research](#phase-1-align-and-research)
+- [Phase 2: The Top 12 Team Coding Guidelines](#phase-2-the-top-12-team-coding-guidelines)
+- [Quick-Review Checklist (Before Every Commit & PR)](#quick-review-checklist-before-every-commit--pr)
+- [Repository Code Review & Refactoring Roadmap](#repository-code-review--refactoring-roadmap)
+- [References & Industry Citations](#references--industry-citations)
 
 ---
 
@@ -11,7 +26,7 @@
 
 - [ ] Format with Prettier (80 char width, 2 spaces, double quotes " ")
 - [ ] Wrap individual statements at column 70–80 (no long unwrapped lines)
-- [ ] Use named exports only (export function / const), except Next.js page.tsx/layout.tsx
+- [ ] Use named exports only (`export function` / `export const`), except Next.js App Router entry files (`page.tsx`, `layout.tsx`, `not-found.tsx`, `error.tsx`) which require `export default` (PR #97)
 - [ ] Explicitly annotate return types on all functions and methods (: Promise<T>, : void, etc.)
 - [ ] Add JSDoc routine header comments explaining parameters, return values, and architectural intent
 - [ ] Follow naming conventions (lowerCamelCase for vars/functions, UpperCamelCase for
@@ -31,7 +46,7 @@ During Phase 1, our team reviewed our active repository (`GreenStep`), audited o
 
 ## 1.1 Review of Team Code Samples and Version Control System
 
-An automated and manual audit of the 83 TypeScript and TSX files across `app/`, `components/`, and `lib/` revealed key areas where individual habits differed significantly:
+An automated and manual audit of the TypeScript and TSX files across `app/`, `components/`, and `lib/` (originally 83 files at baseline; 97 files at Fall 2026 handoff) revealed key areas where individual habits differed significantly:
 
 | Dimension                              | Observed Variations Across Team                                                                                                                                                                               | Impact on Project & Team Velocity                                                                                   |
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------ |
@@ -40,7 +55,7 @@ An automated and manual audit of the 83 TypeScript and TSX files across `app/`, 
 | **Function Signatures & Return Types** | Server Actions (`app/actions/challenge.ts`) and API routes (`app/api/stats/route.ts`) frequently omitted explicit return type annotations, while `lib/categories.ts` explicitly typed them.                   | Developers must infer return shapes by reading routine internals; silent type drift during database migrations.     |
 | **Documentation & JSDoc**              | Only 9 out of 83 files began with a file-level JSDoc header. Routine headers were absent in critical Server Actions (`admin-actions.ts`), leaving parameters and database mutations undocumented.             | Onboarding delays; ambiguity regarding routine side-effects, permissions, and validation preconditions.             |
 | **Statement Wrapping & Line Length**   | Over 1,567 lines across the codebase exceed 80 characters, with some complex ternary operators and Server Action signatures stretching beyond 118 columns (e.g., `lib/categories.ts`).                        | Requires horizontal scrolling on laptop screens and split-screen GitHub pull request diffs, hindering code reviews. |
-| **Routine Sizing & Decomposition**     | Core client components swelled into monolithic mega-files (e.g., `DashboardClient.tsx` at 2,079 lines), containing mixed concerns (modals, charts, state machines, math).                                     | High risk of regression; difficult to write unit tests or isolate state synchronization bugs.                       |
+| **Routine Sizing & Decomposition**     | Core client components swelled into monolithic mega-files (e.g., `DashboardClient.tsx` at 2,165 lines), containing mixed concerns (modals, charts, state machines, math).                                     | High risk of regression; difficult to write unit tests or isolate state synchronization bugs.                       |
 | **Git Branching Conventions**          | Branch names varied wildly: `anna_mary/36_live_action_completions_&_real_CSV_exports` (included ampersands and capital letters), `EbinChallengesDB`, and `thy/fix_minor_issue`.                               | Inconsistent CI/CD triggers; branches cannot be cleanly categorized into features, bugfixes, or maintenance tasks.  |
 
 ## 1.2 Key Differences Decided On
@@ -133,7 +148,8 @@ Below are the **Top 12 ratified coding and construction rules** for the GreenSte
 
 - **Standard & Citation:** Google TypeScript Style Guide §3.4 ("Use named exports in all code... Do not use default exports").
 - **Intent Behind the Rule:** Default exports allow any importer to arbitrarily rename the imported symbol (e.g., `import Foo from "./Bar"`), leading to naming divergence, broken full-text search, and clumsy IDE refactoring. Named exports guarantee a single canonical name across the entire codebase.
-- **Framework Exception:** Next.js App Router route entry points (`page.tsx`, `layout.tsx`, `not-found.tsx`, `error.tsx`) require default exports by framework convention. All internal UI components, utility libraries, and Server Actions must use named exports.
+- **Framework Exception (Ratified in PR #97):** Next.js App Router route entry points (`page.tsx`, `layout.tsx`, `not-found.tsx`, `error.tsx`) require `export default` by framework convention—using named exports on these files fails `next build`. All internal UI components, utility libraries, and Server Actions must use named exports.
+- **Directory Layout Note:** Following PR #67, the Admin Console resides directly under `app/admin/` (with legacy `/admin/admin/*` and `/superadmin/*` redirects in `next.config.ts`), public invitation onboarding resides under `app/(auth)/join/`, and the unauthenticated/demoted admin notice resides at `app/(admin-public)/admin/unauthorized/page.tsx`.
 
 #### Project Examples:
 
@@ -718,7 +734,7 @@ To assist the team in bringing the existing GreenStep codebase into compliance w
 
 - **Files:** `app/(dashboard)/dashboard/DashboardClient.tsx`, `app/(dashboard)/dashboard/page.tsx`
 - **Violations Found:**
-  1. _Component Mega-Files (Rule 6):_ `DashboardClient.tsx` is 2,079 lines long, housing multiple tab views, modal dialogs, and animations in a single file.
+  1. _Component Mega-Files (Rule 6):_ `DashboardClient.tsx` is 2,165 lines long, housing multiple tab views, modal dialogs, and animations in a single file.
   2. _Default Export on Non-Page Component (Rule 1):_ `DashboardClient.tsx` uses `export default function DashboardClient`. Only `page.tsx` should use default exports.
   3. _Inlined Async IIFE (Rule 6):_ `app/(dashboard)/dashboard/page.tsx` uses an inline `await (async () => { ... })()` for user upsert logic rather than a clean helper in `lib/users.ts`.
 - **Required Action:** Decompose `DashboardClient.tsx` into modular child components in `components/dashboard/`, switch `DashboardClient` to a named export, and move user synchronization into `lib/users.ts`.

@@ -1,0 +1,25 @@
+flowchart LR
+    subgraph ClientTier ["Client Devices (Desktop & Mobile Browsers)"]
+        Browser["HTTPS Browser Session<br/>Next.js React 19 Client Hydrated UI<br/>localStorage: activeChallengeId"]
+    end
+
+    subgraph VercelCloud ["Vercel Serverless Deployment (Production / Preview)"]
+        EdgeMW["Vercel Edge Network<br/>middleware.ts (clerkMiddleware)<br/>next.config.ts Redirects"]
+        SSR["Next.js 15 App Router Serverless Functions<br/>RSC Pages, Server Actions (app/actions/*),<br/>REST API Route Handlers (app/api/*)"]
+    end
+
+    subgraph ExternalManaged ["Managed External Services (Zero-Budget Free Tier)"]
+        ClerkCloud["Clerk Auth SaaS<br/>Hosted Auth, OAuth, Invitations API,<br/>publicMetadata.role Storage"]
+        NeonCloud["Neon Serverless PostgreSQL<br/>TLS Port 5432 Pooled Connection<br/>Scale-to-Zero Compute"]
+    end
+
+    subgraph PlannedFuture ["Planned Future Increment (Issue #61)"]
+        BlobStorage["Vercel Blob / AWS S3 CDN<br/>External Photo Storage (Not Yet Active)"]
+    end
+
+    Browser -->|"TLS 1.3 HTTPS"| EdgeMW
+    EdgeMW -->|"Authenticated Request"| SSR
+    Browser <-->|"OAuth / Session JWT"| ClerkCloud
+    SSR <-->|"Clerk Backend SDK (HTTPS)"| ClerkCloud
+    SSR <-->|"Prisma Client v6 (TLS SQL)"| NeonCloud
+    SSR -.->|"Roadmap: Presigned Upload"| BlobStorage
