@@ -1,0 +1,48 @@
+flowchart TB
+    subgraph Backbone ["User Story Map — Backbone Activities (Left to Right)"]
+        B1["1. Onboard & Access"]
+        B2["2. Log Eco-Actions"]
+        B3["3. Track Progress & Compete"]
+        B4["4. Manage Teams & Groups"]
+        B5["5. Govern Challenges & Catalog"]
+        B6["6. Audit & Export Compliance"]
+    end
+
+    subgraph R1 ["Release 1: Spring 2026 Core MVP"]
+        S1_1["Sign in / Sign up via Clerk"]
+        S1_2["7-step Onboarding Wizard"]
+        S2_1["Browse & Log Actions (+Note/+Photo)"]
+        S2_2["10s Duplicate Guard & Streaks"]
+        S3_1["Challenge Switcher & Join by Code"]
+        S3_2["Dense-Rank Team & Individual Boards"]
+        S4_1["Join / Leave Team & Team Requests"]
+        S5_1["Admin Challenge & Template Views"]
+        S6_1["Basic CSV Export"]
+    end
+
+    subgraph R2 ["Release 2: Fall 2026 Sprints 1–4 Production Hardening"]
+        S1_3["Evergreen /join & ?code=&dept= Invites"]
+        S1_4["Bulk Email Invite Batching (<=200)"]
+        S2_3["Live ChallengeAction & Catalog API"]
+        S3_3["Share Invite Link & Clean Switcher"]
+        S3_4["14-Day Central Time Grace Period"]
+        S4_2["Department Edit & Member Roster Controls"]
+        S5_2["One-Way Catalog & Override Pinning"]
+        S5_3["Challenge Edit, Clone & Reopen"]
+        S5_4["SuperAdmin Role Separation & Verified Emails"]
+        S5_5["Per-Challenge Participant Deactivation"]
+        S6_2["Live Telemetry KPIs & OWASP-Safe CSV"]
+    end
+
+    subgraph R3 ["Release 3: Next Increment Roadmap"]
+        S2_4["Cloud S3 / Vercel Blob Photo Storage (#61)"]
+        S2_5["Server-Computed Action Points (DEF-PART-01/02)"]
+        S3_5["Modular Dashboard & Auto Status Sync"]
+    end
+
+    B1 --> S1_1 --> S1_3 --> S2_4
+    B2 --> S2_1 --> S2_3 --> S2_5
+    B3 --> S3_1 --> S3_3 --> S3_5
+    B4 --> S4_1 --> S4_2
+    B5 --> S5_1 --> S5_2 --> S5_3
+    B6 --> S6_1 --> S6_2

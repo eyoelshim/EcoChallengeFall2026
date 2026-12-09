@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor V as New Employee (Unauthenticated)
+    participant Join as /join?code=CODE&dept=DEPT
+    participant SA as requestJoinInvitation (app/actions/join.ts)
+    participant Inv as lib/invitations.ts
+    participant Clerk as Clerk Invitations & Auth
+    participant DB as Neon PostgreSQL
+    participant Dash as /dashboard -> /onboarding
+
+    V->>Join: Opens evergreen /join or challenge invite URL
+    Join->>DB: Load Departments + Challenge (if isJoinable)
+    V->>SA: Submits work email & selected department
+    SA->>SA: Validate email format & JOIN_ALLOWED_EMAIL_DOMAINS
+    SA->>Inv: inviteParticipant(email, deptId, "/sign-up", challengeId)
+    Inv->>Clerk: createInvitation({ emailAddress, redirectUrl, ignoreExisting: true })
+    Inv->>DB: Upsert User (status: INVITED, clerkId: null, departmentId)<br/>+ Upsert UserChallenge if challengeId valid
+    Clerk-->>V: Sends invitation email link
+    V->>Clerk: Completes sign-up -> redirects to /dashboard
+    Dash->>DB: Links existing row by email: sets clerkId & status = ACTIVE
+    Dash-->>V: Redirects to /onboarding (department pre-locked)
+    V->>Dash: Completes onboarding -> onboarded = true -> Dashboard

@@ -1,39 +1,39 @@
 flowchart TD
     subgraph PresentationTier ["1. Presentation Layer (Client Browser / Vercel Edge)"]
-        UI_Client["Client Components (React 19)<br/>DashboardClient, UsersTable, TemplateForm<br/>Recharts v3 Telemetry & Lucide Icons"]
-        UI_Server["Server Components & Layouts (RSC)<br/>app/(dashboard)/layout.tsx, app/admin/layout.tsx<br/>Streaming SSR HTML & Server Payloads"]
+        UI_Client["Client Components (React 19)<br/>DashboardClient, UsersTable, TemplateForm, InviteUsersForm<br/>Recharts v3 Telemetry & Lucide Icons"]
+        UI_Server["Server Components & Layouts (RSC)<br/>app/(dashboard)/dashboard/page.tsx, app/admin/layout.tsx<br/>app/(auth)/join/page.tsx, app/(admin-public)/admin/unauthorized"]
     end
 
     subgraph LogicTier ["2. Application & Business Logic Layer (Next.js 15 Serverless Runtime)"]
-        Middleware["Edge Middleware (clerkMiddleware)<br/>Route Protection & Session Interception"]
-        AuthGuard["Authorization & RBAC Guard (lib/authz.ts)<br/>Role Verification: SUPERADMIN, ADMIN, GENERAL_USER"]
-        ServerActions["Server Actions (app/actions/*)<br/>admin-dashboard, admin-users, challenge.ts<br/>Transactional mutations via db.$transaction"]
-        RouteHandlers["REST API Route Handlers (app/api/*)<br/>/api/leaderboard (Dense Ranking Calculation)<br/>/api/actions, /api/stats, /api/export/csv"]
-        DomainServices["Domain Services (lib/*)<br/>challenge-lifecycle, team-requests, actions-data"]
+        Middleware["Edge Middleware (clerkMiddleware)<br/>Public: /, /sign-in, /sign-up, /join"]
+        AuthGuard["Authorization & RBAC Guard (lib/authz.ts)<br/>Request-Cached currentUser(); Verified SUPERADMIN_EMAILS"]
+        ServerActions["Server Actions (app/actions/* - 10 modules)<br/>admin-challenges, admin-actions, admin-users, admin-groups,<br/>admin-templates, admin-reports, admin-dashboard, join, challenge"]
+        RouteHandlers["REST API Route Handlers (app/api/* - 14 endpoints)<br/>/api/leaderboard (Dense Rank), /api/actions, /api/actions/catalog,<br/>/api/stats, /api/export/csv, /api/team/*, /api/onboarding"]
+        DomainServices["Domain Services (lib/*)<br/>challenge-lifecycle, challenge-logging (America/Chicago DST),<br/>invitations, participation, team-requests, categories, email-list"]
     end
 
     subgraph DataTier ["3. Data Access & Persistence Layer (Prisma ORM v6)"]
-        PrismaClient["Prisma Client Instance (lib/db.ts)<br/>Global Singleton in Dev / Pooled in Prod<br/>Selective Column Projections (omit base64 photos)"]
-        PrismaSchema["Relational Schema Entities<br/>User, Department, Challenge, Action<br/>Team, TeamMember, TeamRequest, ActivityLog"]
+        PrismaClient["Prisma Client Instance (lib/db.ts)<br/>Global Singleton in Dev / Pooled in Prod<br/>omit: { imageUrl: true } on Admin & Report Queries"]
+        PrismaSchema["Relational Schema Entities (11 Models, 5 Enums)<br/>User, Department, Challenge, UserChallenge, Action, ActionCatalog,<br/>ChallengeAction, ChallengeTemplate, Team, TeamMember, TeamRequest, ActivityLog"]
     end
 
     subgraph CloudInfra ["4. External Managed Cloud Infrastructure"]
-        ClerkAuth["Clerk Auth SaaS<br/>User Directory & OAuth Sessions<br/>Role Claims in publicMetadata"]
-        NeonPostgres["Neon PostgreSQL Database<br/>Serverless Scale-to-Zero Compute<br/>Encrypted Storage & Connection Pooling"]
+        ClerkAuth["Clerk Auth v7 SaaS<br/>Sessions, Email Invitations API & publicMetadata.role"]
+        NeonPostgres["Neon PostgreSQL Database<br/>Serverless Scale-to-Zero Compute & Connection Pooling"]
     end
 
-    UI_Client -->|"User Interactions / Form Submissions"| ServerActions
-    UI_Client -->|"Fetch Cached / Polled Data (HTTPS)"| RouteHandlers
-    UI_Server -->|"Invokes Direct Data Reads"| PrismaClient
-    
-    ServerActions -->|"Enforces Roles & Session"| AuthGuard
-    RouteHandlers -->|"Validates Session Token"| AuthGuard
-    Middleware -->|"Intercepts Request / Checks Public Routes"| ClerkAuth
-    AuthGuard -->|"Validates JWT Claims"| ClerkAuth
+    UI_Client -->|"Mutations (RPC POST)"| ServerActions
+    UI_Client -->|"JSON Reads / CSV Export (HTTPS)"| RouteHandlers
+    UI_Server -->|"Initial Server Queries"| PrismaClient
 
-    ServerActions -->|"Executes Business Rules"| DomainServices
-    RouteHandlers -->|"Executes Aggregations"| DomainServices
+    ServerActions -->|"Enforces Admin / SuperAdmin"| AuthGuard
+    RouteHandlers -->|"Validates Session & RBAC"| AuthGuard
+    Middleware -->|"Verifies Session Cookie"| ClerkAuth
+    AuthGuard -->|"Validates Verified Emails & Role"| ClerkAuth
+
+    ServerActions -->|"Executes Domain Rules"| DomainServices
+    RouteHandlers -->|"Executes Domain Rules"| DomainServices
     DomainServices -->|"Executes Type-Safe Queries"| PrismaClient
-    
+
     PrismaClient -->|"Maps Schema Operations"| PrismaSchema
-    PrismaSchema -->|"SQL over TLS / Connection Pool (Port 5432)"| NeonPostgres
+    PrismaSchema -->|"SQL over TLS (Port 5432)"| NeonPostgres

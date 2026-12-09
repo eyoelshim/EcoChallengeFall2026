@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor P as Participant Browser
+    participant API as POST /api/actions
+    participant Auth as Clerk Auth and DB User
+    participant Life as challenge-logging.ts
+    participant DB as Neon PostgreSQL (Prisma)
+
+    P->>API: POST category, actionType, points, challengeId, note, imageUrl
+    API->>Auth: auth() clerkId and findUnique User with challenges
+    alt Unauthenticated or User missing
+        Auth-->>P: 401 Unauthorized or 404 User not found
+    end
+    API->>DB: ensureGlobalChallengeExists()
+    API->>API: Check user.challenges includes challengeId
+    alt Not enrolled in target challenge
+        API-->>P: 403 Join this challenge before logging actions in it.
+    end
+    API->>DB: isDeactivatedInChallenge(userId, challengeId)
+    alt Deactivated in this challenge
+        API-->>P: 403 DEACTIVATED_IN_CHALLENGE_MESSAGE
+    end
+    API->>Life: loggingBlockedReason(challenge, now) America/Chicago DST
+    alt Archived or past 14-day grace period
+        Life-->>P: 403 Challenge archived or 2-week grace period ended
+    end
+    API->>DB: Serializable transaction check 10s duplicate window then action.create
+    alt Duplicate within 10s or P2034 serialization conflict
+        DB-->>P: 409 This action was already logged a moment ago.
+    end
+    API->>DB: Compute streak delta and user.update streak and lastActionDate
+    API-->>P: 200 OK action and updated streak

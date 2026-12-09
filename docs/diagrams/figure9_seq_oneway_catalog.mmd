@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor A as Admin / SuperAdmin
+    participant UI as /admin/actions or /challenges/[id]/actions
+    participant SA as app/actions/admin-actions.ts
+    participant Auth as lib/authz.ts
+    participant DB as Neon PostgreSQL (Prisma)
+
+    Note over A,DB: Flow A — Editing a Global Catalog Action (One-Way Protection)
+    A->>UI: Edit Global Action title/points
+    UI->>SA: updateGlobalAction(actionId, updateData)
+    SA->>Auth: requireAdmin()
+    SA->>DB: BEGIN $transaction
+    SA->>DB: findUniqueOrThrow ActionCatalog
+    SA->>DB: pinInheritedValues(): copy old catalog points/title<br/>onto ChallengeAction rows where override is null/empty
+    SA->>DB: Update ActionCatalog with new values
+    SA->>DB: COMMIT $transaction
+    SA-->>UI: Updated GlobalActionItem (existing challenges untouched)
+
+    Note over A,DB: Flow B — Editing an In-Challenge Action (Local Override Only)
+    A->>UI: Edit Challenge Action points/title
+    UI->>SA: updateChallengeAction(actionCatalogId, challengeId, updateData)
+    SA->>Auth: requireAdmin()
+    SA->>DB: Update ChallengeAction.pointsOverride & titleOverride<br/>(Global ActionCatalog row stays unchanged)
+    SA-->>UI: { success: true }

@@ -1,8 +1,8 @@
 # Academic Honesty Statement
 
-**Project:** GreenStep — Employee Sustainability Challenge
-**Course:** CISC480 — Senior Capstone, Spring 2026
-**Instructor:** Dr. Jimenez
+**Project:** GreenStep — Employee Sustainability Challenge  
+**Course:** CISC480-D02 — Senior Capstone, Fall 2026  
+**Instructor:** Dr. Priscilla Jimenez Pazmino
 
 We, the members of this team, affirm that the work submitted for this capstone
 project is our own. We have not engaged in plagiarism, unauthorized
@@ -12,23 +12,26 @@ St. Thomas academic integrity policy.
 
 Specifically, we affirm that:
 
-- All source code, documentation, diagrams, and written materials in this
-  repository were created by our team, except where explicitly cited.
-- External libraries, frameworks, and tools (e.g., Next.js, Clerk, Prisma) are
-  used in accordance with their licenses and are credited in our documentation
-  and references.
-- Where our work builds on prior design work produced for this community
-  partner by others (the CISC489 Human-Computer Interaction design team), that
-  work is cited as prior art and is not represented as our own.
+- All source code, documentation, diagrams, and written materials created during
+  Fall 2026 in this repository were authored by our team, except where
+  explicitly cited.
+- External libraries, frameworks, and tools (e.g., Next.js, Clerk, Prisma,
+  Tailwind CSS, Recharts, Zod) are used in accordance with their licenses and
+  are credited in our documentation and references.
+- Where our work builds upon prior foundational artifacts produced for this
+  community partner—specifically the CISC489 Human-Computer Interaction design
+  work and the Spring 2026 CISC480 Senior Capstone baseline application—that
+  prior work is explicitly cited and attributed rather than represented as our
+  own.
 - Any assistance received, including from AI tools, was used in a manner
-  consistent with course policy which is not to compose or create contents, and we take full responsibility for the
-  content of this submission.
+  consistent with course policy, and we take full responsibility for the
+  accuracy, integrity, and quality of this submission.
 
 ## Signed
 
-| Team Member | Date |
-|---|---|
-| Oli Gurmessa | 2026-05-20 |
-| Hadi Shaar | 2026-05-20  |
-| Nate Agbemadon | 2026-05-21  |
-| Naisha Srivastav | 2026-05-21 |
+| Team Member | Course & Section | Date |
+|---|---|---|
+| Uyen Thy Duong | CISC480-D02 | 2026-12-09 |
+| Eyoel Woldehawariat | CISC480-D02 | 2026-12-09 |
+| Ebin Thomas | CISC480-D02 | 2026-12-09 |
+| Anna Mary Southern | CISC480-D02 | 2026-12-09 |
